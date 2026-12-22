@@ -1,0 +1,1451 @@
+# SIDEQUEST
+# PRODUCT REQUIREMENTS DOCUMENT (PRD)
+
+**Document version:** 1.2  
+**Product version:** 1.0  
+**Status:** Complete product specification for technical review  
+**Platform:** Mobile-first responsive web application  
+**Primary language:** English  
+**Product category:** Productivity, task management and personal progression
+
+---
+
+# 1. EXECUTIVE SUMMARY
+
+## 1.1 Product Vision
+
+SideQuest is a personal productivity and fitness task-tracking application that transforms everyday responsibilities into an RPG-inspired progression experience.
+
+Users create and manage daily tasks, complete objectives, earn experience points (XP), develop global and category-specific levels, unlock achievements and monitor their performance.
+
+The application combines conventional task management with a structured progression system.
+
+Its visual identity draws inspiration from fantasy RPG games while maintaining the usability and simplicity of a modern productivity application.
+
+## 1.2 Core Concept
+
+The application translates ordinary productivity activities into a quest-based system.
+
+| Traditional productivity | SideQuest equivalent |
+|---|---|
+| Tasks | Quests |
+| Completing tasks | Completing quests |
+| Experience points | XP |
+| User progression | Levels |
+| Task categories | Quest categories |
+| Milestones | Achievements |
+| Unlockable customisation | Rewards |
+
+## 1.3 Primary Objectives
+
+SideQuest must allow users to:
+
+- Create, organise and manage tasks.
+- Establish recurring and one-time tasks.
+- Track task completion.
+- Earn XP for completing tasks.
+- Receive XP penalties for incomplete tasks.
+- Progress through global and category-specific levels.
+- Unlock achievements and cosmetic rewards.
+- Monitor daily and long-term performance.
+- Customise their profile and application experience.
+- Access their information across devices.
+
+## 1.4 Product Scope
+
+Fitness is not a separate application module.
+
+Gym sessions, basketball, recovery, physical activities and other responsibilities are managed as ordinary tasks within the task system.
+
+The application is initially intended for personal use but must support future expansion to multiple registered users.
+
+---
+
+# 2. TARGET USERS AND PLATFORM
+
+## 2.1 Target Users
+
+Initial target: individual users seeking a structured way to manage daily responsibilities and personal development.
+
+Future target: multiple independent users with separate accounts, task systems and progression records.
+
+## 2.2 Platform Requirements
+
+- Mobile-first responsive web application.
+- Desktop and tablet compatibility.
+- Cloud-based authentication and data storage.
+- Offline functionality after initial authentication.
+- Responsive layouts for supported screen sizes.
+- Future compatibility with Progressive Web App installation.
+
+## 2.3 Language
+
+Version 1 supports English only.
+
+---
+
+# 3. BRAND IDENTITY AND VISUAL DESIGN
+
+## 3.1 Brand Name
+
+**SideQuest**
+
+Proposed tagline:
+
+*Your life. Your quests. Your progression.*
+
+The brand should communicate adventure, achievement, personal development and progression.
+
+## 3.2 Logo Design
+
+**Creative direction: Fantasy RPG scroll.**
+
+The primary logo should feature an illustrated parchment scroll as its central visual element.
+
+Design characteristics:
+
+- Aged parchment scroll.
+- Metallic gold scroll detailing.
+- Electric-blue magical energy accents.
+- Distinctive SIDEQUEST wordmark.
+- Premium fantasy-inspired appearance.
+- Strong contrast against a dark background.
+
+The logo should communicate quests, adventure, progression and achievement.
+
+### Required Logo Variations
+
+1. **Primary logo:** Full scroll illustration with the SIDEQUEST wordmark.
+2. **Compact logo:** Simplified scroll emblem.
+3. **Application icon:** Recognisable scroll symbol suitable for small displays.
+4. **Monochrome logo:** Alternative for restricted colour applications.
+
+The logo must remain recognisable on mobile screens, desktop interfaces, login screens and application icons.
+
+The generated scroll concept is the initial creative reference. Final artwork may be refined while retaining its defining identity.
+
+## 3.3 Colour Palette
+
+The approved initial colour direction is electric blue, gold and charcoal.
+
+| Colour | Hex | Purpose |
+|---|---|---|
+| Charcoal | #17191F | Main background |
+| Electric Blue | #168BFF | Primary accent and interactions |
+| Quest Gold | #E9A928 | XP, achievements and rewards |
+| Warm Ivory | #E9E5DC | Primary text |
+
+Additional neutral shades may be introduced for secondary backgrounds, borders, cards and muted text.
+
+Colour usage:
+
+- Electric blue identifies interactive elements and active states.
+- Gold identifies progression, achievements and rewards.
+- Charcoal establishes the application's dark visual foundation.
+- Warm ivory provides readable text contrast.
+
+## 3.4 Typography
+
+Use two complementary typefaces.
+
+**Inter — Primary interface font**
+
+Used for:
+- Task titles.
+- Descriptions.
+- Buttons.
+- Navigation.
+- Settings.
+- Statistics.
+- General application content.
+
+**Cinzel — Display font**
+
+Used for:
+- Major headings.
+- Achievement titles.
+- Level-up presentations.
+- Special rewards.
+- Brand-related headings.
+
+Cinzel must be used selectively. Ordinary application content should prioritise readability.
+
+## 3.5 Overall Design Direction
+
+The visual identity combines:
+
+- Dark minimalist styling.
+- Futuristic interface elements.
+- Athletic and sporty influences.
+- Fantasy RPG presentation.
+- Subtle visual progression indicators.
+
+The application must remain clean and functional. Decorative elements must never interfere with task management.
+
+---
+
+# 4. APPLICATION NAVIGATION
+
+## 4.1 Navigation Structure
+
+The application uses a slide-out sidebar.
+
+The sidebar must be opened using a dedicated sidebar icon in the application header.
+
+**Do not use the conventional hamburger icon.**
+
+## 4.2 Sidebar Destinations
+
+1. Dashboard.
+2. Tasks.
+3. Categories.
+4. Overall Performance.
+5. Achievements.
+6. Profile.
+7. Settings.
+
+## 4.3 Sidebar Behaviour
+
+- Slides into view when activated.
+- Closes when a destination is selected.
+- Closes when the user taps outside it.
+- Works on mobile and desktop.
+- Uses consistent navigation icons and labels.
+- Must not obscure essential application controls.
+
+No bottom navigation bar is required.
+
+No global search is required in Version 1.
+
+---
+
+# 5. DASHBOARD
+
+## 5.1 Purpose
+
+The dashboard is the primary landing page.
+
+It provides a clear overview of the user's current day without displaying excessive historical information.
+
+## 5.2 Dashboard Components
+
+Display:
+
+- Current date.
+- Global level.
+- Global XP progression.
+- Today's assigned tasks.
+- Tasks completed.
+- Tasks remaining.
+- XP earned today.
+- XP deducted today.
+- Net XP change today.
+
+## 5.3 Task Presentation
+
+Separate tasks into two sections.
+
+**Incomplete Tasks**
+- Display prominently.
+- Organise by priority.
+- Allow explicit completion confirmation.
+
+**Completed Tasks**
+- Display in a collapsible section.
+- Show completion status.
+- Show XP awarded.
+
+## 5.4 Dashboard Behaviour
+
+When a user confirms task completion:
+
+1. The task changes to completed.
+2. XP is calculated.
+3. Global XP updates.
+4. Category XP updates.
+5. Progression updates.
+6. Visual feedback is displayed.
+
+## 5.5 Dashboard Restrictions
+
+Do not include:
+- Calendar.
+- Excessive statistics.
+- Long-term performance graphs.
+- A separate fitness module.
+- Streak tracking.
+
+Long-term statistics belong on the Overall Performance page.
+
+---
+
+# 6. TASK MANAGEMENT
+
+## 6.1 Task Types
+
+Two task types are supported.
+
+### One-time tasks
+
+- Assigned to a particular date.
+- Appear on their assigned date.
+- Remain active until completion or midnight settlement.
+- If incomplete at midnight, receive the applicable XP penalty and are removed from the active task system.
+- Historical records remain available for performance tracking.
+
+### Recurring tasks
+
+- Follow a defined recurrence schedule.
+- Generate individual daily occurrences.
+- Do not display every future occurrence simultaneously.
+- Preserve their recurrence configuration.
+
+## 6.2 Task Information
+
+| Field | Requirement |
+|---|---|
+| Title | Required |
+| Description | Optional |
+| Category | Required |
+| Priority | Required |
+| Assigned date | Required |
+| Deadline | Optional |
+| Notes | Optional |
+| Recurrence | Optional |
+| XP value | System calculated |
+| Completion status | System tracked |
+
+## 6.3 Priority System
+
+Five fixed priority levels:
+
+| Priority | XP reward | XP penalty |
+|---|---:|---:|
+| Low | +5 | -5 |
+| Medium | +20 | -20 |
+| High | +40 | -40 |
+| Very High | +60 | -60 |
+| Urgent | +150 | -150 |
+
+Priority determines XP value.
+
+Category determines which category receives or loses the XP.
+
+XP values are fixed system-wide and cannot be customised.
+
+## 6.4 Task Editing Rules
+
+| Property | Editing rule |
+|---|---|
+| Title | Editable while incomplete |
+| Description | Editable while incomplete |
+| Priority | Editable after creation |
+| Category | Locked after creation |
+| Assigned date | Not directly editable |
+| Deadline | Not editable after creation |
+| Notes | Editable while incomplete — proposed default |
+| Recurrence | Managed through recurring-task settings |
+
+Completed tasks have locked titles and descriptions.
+
+### Priority Changes
+
+Users may change task priority even after completion.
+
+If the task is incomplete, the new priority determines its eventual XP reward or penalty.
+
+If the task is completed, the application must:
+
+1. Reverse the original XP reward.
+2. Calculate the new reward.
+3. Apply the revised reward.
+4. Update global XP.
+5. Update category XP.
+6. Recalculate levels and unlock eligibility.
+
+No duplicate XP transactions may be created.
+
+## 6.5 Rescheduling
+
+Users may reschedule an individual recurring occurrence without changing the recurring template.
+
+Example:
+
+A recurring gym task normally occurs on Monday. The user reschedules that occurrence to Tuesday.
+
+The following week's occurrence must still follow the original Monday schedule.
+
+Rescheduling preserves:
+- Category.
+- Priority.
+- XP value.
+- Recurrence template.
+
+## 6.6 Recurrence Options
+
+Support:
+
+- Daily.
+- Selected weekdays.
+- Weekly.
+- Custom intervals.
+- Custom dates.
+- Optional end dates.
+
+Users may pause and resume recurring schedules.
+
+When resuming:
+- Select a restart date.
+- Preserve the original recurrence configuration.
+- Allow schedule adjustments through recurring-task settings.
+
+## 6.7 Midnight Settlement
+
+The application operates on a local day from 00:00 to 23:59.
+
+At midnight, incomplete tasks are automatically evaluated.
+
+| Task outcome | System behaviour |
+|---|---|
+| Completed one-time | Retain historical record |
+| Incomplete one-time | Apply penalty and remove from active tasks |
+| Completed recurring occurrence | Retain historical record |
+| Incomplete recurring occurrence | Apply penalty and archive occurrence |
+
+Recurring task templates remain available for future scheduled occurrences.
+
+Users cannot manually mark tasks as abandoned or missed. The application determines their status.
+
+## 6.8 Task History
+
+Historical records must preserve:
+- Task title.
+- Category.
+- Priority.
+- Assigned date.
+- Completion outcome.
+- XP transaction.
+- Relevant timestamps.
+
+This history supports performance reporting and progression calculations.
+
+## 6.9 Task Deletion
+
+Deleting a task requires hold-to-delete interaction.
+
+Recurring task deletion must offer:
+
+1. Delete this occurrence only.
+2. Delete the entire recurring task and future schedule.
+
+## 6.10 Task Filters
+
+Provide filters for:
+- Category.
+- Priority.
+- Date.
+- Completion status.
+
+Sorting options:
+- Priority.
+- Category.
+
+## 6.11 Task Details
+
+Provide a read-only task details view containing:
+
+- Title.
+- Description.
+- Category.
+- Priority.
+- Assigned date.
+- Deadline.
+- Recurrence information.
+- XP value.
+- Completion status.
+- Relevant historical information.
+
+Editing and deletion must take place through the Tasks page.
+
+## 6.12 Excluded Task Features
+
+Version 1 does not require:
+- Subtasks.
+- File attachments.
+- Image attachments.
+- Task duplication.
+
+These may be reconsidered in later releases.
+
+---
+
+# 7. CATEGORIES
+
+## 7.1 Category Structure
+
+Provide default categories during onboarding.
+
+Users may create additional categories.
+
+## 7.2 Category Customisation
+
+Users may:
+- Create categories.
+- Rename categories.
+- Edit descriptions.
+- Change colours.
+- Change icons.
+- Archive categories.
+- Delete categories.
+
+Category XP rules remain system-controlled.
+
+## 7.3 Category Archiving
+
+Archiving a category:
+
+- Removes it from normal task creation.
+- Preserves its XP balance.
+- Preserves its level.
+- Preserves historical records.
+- Allows restoration.
+
+## 7.4 Category Deletion
+
+Deleting a category requires hold-to-delete and any required final confirmation.
+
+Deletion:
+- Removes associated active tasks.
+- Removes associated historical task records.
+- Removes category-specific XP balance and level.
+- Preserves previously accumulated XP in the global balance.
+- Preserves already unlocked achievements and cosmetic rewards on the profile.
+
+Deletion is irreversible.
+
+---
+
+# 8. XP AND PROGRESSION SYSTEM
+
+## 8.1 Global XP
+
+Every user has a global XP balance.
+
+Completing a task awards XP to:
+
+1. Global XP.
+2. The assigned category's XP.
+
+Missing a task deducts XP from both balances.
+
+## 8.2 Category XP
+
+Every category has an independent XP balance and level.
+
+Example:
+
+- Global Level 12.
+- Academic Level 8.
+- Fitness Level 6.
+- Personal Development Level 4.
+
+These are illustrative values.
+
+## 8.3 Level Progression
+
+Use an exponential progression curve.
+
+Proposed formula:
+
+`Threshold(L) = 100 × (L − 1)²`
+
+Where L is the target level.
+
+This produces progressively higher XP requirements.
+
+The formula must be centrally configurable.
+
+## 8.4 Level Regression
+
+XP penalties can cause level regression.
+
+The system must recalculate the user's level when XP decreases.
+
+Level 1 is the minimum.
+
+XP cannot become negative.
+
+## 8.5 XP Transaction System
+
+Every XP change must be recorded as a transaction.
+
+Transactions include:
+- Task completion rewards.
+- Missed-task penalties.
+- Completion reversals.
+- Priority recalculations.
+- Administrative corrections, if required.
+
+The system must prevent duplicate rewards or penalties.
+
+## 8.6 Level Rewards
+
+Level rewards are cosmetic only.
+
+Examples:
+- Profile titles.
+- Achievement badges.
+- Dashboard themes.
+- Visual customisations.
+
+Rewards are conditional on maintaining the required level.
+
+If a user regresses below the required level, the corresponding unlock becomes unavailable until the level is regained.
+
+---
+
+# 9. ACHIEVEMENTS AND REWARDS
+
+## 9.1 Achievement System
+
+A dedicated Achievements page must be included in Version 1.
+
+Achievement groups may include:
+
+**Completion**
+- Complete a specified number of tasks.
+- Complete tasks across multiple categories.
+
+**Priority**
+- Complete high-priority tasks.
+- Complete urgent tasks.
+
+**Progression**
+- Reach global level milestones.
+- Reach category level milestones.
+
+**Consistency**
+- Complete daily or weekly completion milestones.
+
+**Milestones**
+- Reach total XP milestones.
+- Complete significant task totals.
+
+Achievements must not introduce a separate streak system.
+
+## 9.2 Achievement Page
+
+Display:
+- Unlocked achievements.
+- Locked achievements.
+- Achievement descriptions.
+- Unlock requirements.
+- Earned titles.
+- Cosmetic rewards.
+
+Achievement progress should update automatically.
+
+Unlocking an achievement triggers the configured visual and audio feedback.
+
+---
+
+# 10. OVERALL PERFORMANCE
+
+## 10.1 Purpose
+
+A dedicated page for analysing long-term task completion and progression.
+
+## 10.2 Reporting Periods
+
+Allow selection of:
+
+- 1 Day.
+- 1 Week.
+- 1 Month.
+- 1 Year.
+
+Default: 1 Week.
+
+Weekly reporting runs Sunday through Saturday.
+
+## 10.3 Performance Metrics
+
+Display:
+- XP earned.
+- XP deducted.
+- Net XP change.
+- Completed tasks.
+- Incomplete tasks.
+- Task completion rate.
+- Global level progression.
+- Category level progression.
+- Task completion by priority.
+- Category performance breakdown.
+
+## 10.4 Category Drill-down
+
+Selecting a category opens its individual performance view.
+
+Display:
+- Category XP history.
+- Level progression.
+- Completion rate.
+- Completed tasks by priority.
+- XP earned and deducted.
+- Historical performance.
+
+## 10.5 Graphs
+
+Provide responsive graphs for:
+- Global progression.
+- Category progression.
+- XP changes over time.
+- Task completion trends.
+
+---
+
+# 11. NOTIFICATION SYSTEM
+
+Users may customise or disable notifications.
+
+## 11.1 Task Reminders
+
+Low and Medium priority tasks receive reminders throughout the day, stopping after 7:00 PM.
+
+High, Very High and Urgent tasks receive escalating reminders.
+
+| Time | Frequency |
+|---|---|
+| 9:00 PM onward | Every 30 minutes |
+| 10:00 PM onward | Every 15 minutes |
+| 11:00 PM onward | Every 5 minutes |
+
+Reminders stop when a task is completed.
+
+All reminders stop before midnight settlement.
+
+Higher-priority tasks receive greater prominence earlier in the day. Exact earlier-day reminder intervals remain an implementation detail.
+
+## 11.2 Daily Morning Summary
+
+Users select one preferred notification time.
+
+The same time applies every day.
+
+Example:
+
+"You completed 4/10 tasks yesterday. XP earned: +500. XP deducted: -50. Net XP: +450. Let's get started on today."
+
+Display:
+- Previous day's completed tasks.
+- Total assigned tasks.
+- XP earned.
+- XP deducted.
+- Net XP.
+- Relevant progression updates.
+
+Do not display the entire task list.
+
+## 11.3 Weekly Summary
+
+Every Sunday, at the same selected time as the morning notification.
+
+Reporting period: Sunday through Saturday.
+
+Display:
+- Completion rate.
+- Completed tasks.
+- XP earned.
+- XP deducted.
+- Net XP.
+- Global progression.
+- Category progression.
+
+No separate monthly notification is required.
+
+---
+
+# 12. PROFILE
+
+## 12.1 Profile Information
+
+Display:
+- Username.
+- Display name.
+- Profile picture.
+- Short biography.
+- Global level.
+- Global XP.
+- Category levels.
+- Current title.
+- Achievements.
+- Unlocked rewards.
+- Personal statistics.
+
+## 12.2 Profile Customisation
+
+Users may change:
+- Profile picture.
+- Username.
+- Display name.
+- Biography.
+
+## 12.3 Appearance Customisation
+
+Users may customise:
+- Accent colours.
+- Themes.
+- Dashboard section arrangement.
+
+Support:
+- Dark mode.
+- Light mode.
+- Automatic mode following device settings.
+
+The default visual direction follows the SideQuest brand identity.
+
+---
+
+# 13. SOUND DESIGN
+
+## 13.1 Sound Policy
+
+Sound effects are reserved for meaningful events.
+
+Ordinary navigation and button presses remain silent.
+
+## 13.2 Sound Triggers
+
+Sound effects may occur when:
+
+- XP is earned.
+- XP is deducted.
+- A level is gained.
+- A level is lost.
+- An achievement is unlocked.
+- A cosmetic reward is unlocked.
+
+## 13.3 Sound Controls
+
+Settings must provide:
+- Sound effects enabled/disabled.
+- Volume control.
+
+Sound must not interfere with ordinary application use.
+
+---
+
+# 14. ANIMATION DESIGN
+
+## 14.1 Animation Style
+
+Use a hybrid animation approach.
+
+**Everyday interactions**
+- Subtle transitions.
+- Smooth interface movement.
+- Gentle progress updates.
+
+**Major events**
+- More prominent XP animations.
+- Level-up effects.
+- Achievement unlock animations.
+- Cosmetic reward reveal animations.
+
+## 14.2 Animation Controls
+
+Provide an Animations On/Off setting.
+
+When disabled:
+- Decorative animations are removed.
+- Final visual states remain clear.
+- Core interactions continue working.
+- Essential status feedback remains accessible.
+
+Respect operating-system reduced-motion preferences where possible.
+
+---
+
+# 15. INTERACTION DESIGN AND DESTRUCTIVE ACTIONS
+
+## 15.1 Hold-to-Delete
+
+All destructive actions must use a hold-to-delete interaction.
+
+This includes:
+- Task deletion.
+- Category deletion.
+- Removal of other user-managed records.
+- Account deletion initiation.
+
+## 15.2 Interaction Behaviour
+
+Proposed default:
+
+- Two-second hold.
+- Visible progress indicator.
+- Clear destructive-action label.
+- Cancellation when released before completion.
+- Clear feedback after completion.
+
+## 15.3 Additional Protection
+
+Hold-to-delete does not replace additional security requirements.
+
+Account deletion must still require identity verification and explicit acknowledgement of the consequences.
+
+Irreversible actions must communicate their consequences before execution.
+
+---
+
+# 16. ONBOARDING
+
+## 16.1 Mandatory First-Time Setup
+
+Users must complete onboarding before accessing the main dashboard.
+
+## 16.2 Onboarding Sequence
+
+1. Registration or Google sign-in.
+2. Terms of Service and Privacy Policy acceptance.
+3. Profile setup.
+4. Application preferences.
+5. Default category review.
+6. Priority and XP explanation.
+7. Level progression explanation.
+8. Interactive tutorial.
+
+## 16.3 Interactive Tutorial
+
+Demonstrate:
+- Creating a task.
+- Completing a task.
+- Receiving XP.
+- Understanding progression.
+- Navigating the application.
+
+Tutorial demonstration actions must be isolated from permanent records.
+
+They must not affect:
+- Actual XP balances.
+- Task history.
+- Penalties.
+- Performance analytics.
+
+Users can replay the tutorial from Settings.
+
+Replaying it must not affect existing progress.
+
+---
+
+# 17. ACCOUNT AND AUTHENTICATION
+
+## 17.1 Registration Methods
+
+Support:
+- Email and password.
+- Google sign-in.
+
+Email/password accounts require email verification.
+
+Google sign-in relies on Google's verified identity.
+
+Users must accept the Terms of Service and Privacy Policy before registration.
+
+Store the policy version and acceptance timestamp.
+
+## 17.2 Sessions
+
+Users remain logged in until manually logging out or session expiry under the security policy.
+
+Support:
+- Viewing active sessions.
+- Revoking individual sessions.
+- Logging out of all devices.
+- Optional two-factor authentication.
+
+## 17.3 Account Management
+
+Users can:
+- Change registered email.
+- Change password.
+- View and manage sessions.
+- Delete their account.
+
+Changing email requires verification of the new address.
+
+## 17.4 Account Deletion
+
+Account deletion requires:
+- Hold-to-delete interaction.
+- Explicit acknowledgement.
+- Identity verification.
+- Three-day recovery period.
+
+During the recovery period, account access is restricted.
+
+Users may cancel deletion within three days.
+
+After three days, permanently delete the account and associated cloud data, subject to applicable legal retention requirements.
+
+Send:
+- An email confirming the deletion request.
+- An email confirming completed deletion.
+
+---
+
+# 18. DATA STORAGE AND OFFLINE FUNCTIONALITY
+
+## 18.1 Cloud Storage
+
+Cloud storage is the primary source of truth.
+
+Every user's data must be isolated from other accounts.
+
+## 18.2 Offline Functionality
+
+After initial authentication and onboarding, users may:
+
+- View cached tasks.
+- Create tasks.
+- Edit eligible tasks.
+- Complete tasks.
+- Update categories.
+- View locally calculated progression.
+
+Changes must synchronise when connectivity returns.
+
+## 18.3 Synchronisation
+
+Implement:
+- Local caching.
+- Background synchronisation.
+- Conflict detection.
+- Idempotent transactions.
+- Recovery from interrupted synchronisation.
+
+The server must prevent duplicate XP rewards and penalties.
+
+---
+
+# 19. BACKUPS AND DATA MANAGEMENT
+
+## 19.1 Automatic Backups
+
+The server performs daily backups at midnight.
+
+- Backups run independently of application usage.
+- Retain backups for 14 days.
+- Delete older backups automatically.
+- No manual backup button.
+- No user-facing backup history.
+
+Use the effective account timezone for scheduling.
+
+## 19.2 Data Export
+
+Users can export their complete account data, including:
+- Tasks.
+- Recurring schedules.
+- Categories.
+- Settings.
+- XP balances.
+- Task history.
+- Analytics.
+- Profile and progression information.
+
+Use a documented, versioned export format.
+
+## 19.3 Data Import
+
+Users can import a previous backup.
+
+When importing into an existing account, ask whether to:
+
+- Replace existing data.
+- Merge imported data.
+
+Before either operation, automatically create a recovery backup.
+
+---
+
+# 20. TIMEZONE AND DATE HANDLING
+
+The application follows the device's timezone automatically.
+
+Timezone changes take effect at the beginning of the next local day.
+
+The effective timezone applies to:
+- Task scheduling.
+- Midnight settlement.
+- Notifications.
+- Daily summaries.
+- Weekly reports.
+- Backup scheduling.
+
+Use device regional settings for date, time and number formatting.
+
+---
+
+# 21. SETTINGS
+
+The Settings page must contain:
+
+### Account and Security
+- Email management.
+- Password management.
+- Active sessions.
+- Two-factor authentication.
+- Account deletion.
+
+### Notifications
+- Task reminders.
+- Morning summary.
+- Weekly summary.
+- Notification time.
+- Notification preferences.
+
+### Appearance
+- Themes.
+- Accent colours.
+- Light, dark and automatic modes.
+- Dashboard arrangement.
+
+### Sound
+- Sound effects enabled/disabled.
+- Volume control.
+
+### Animations
+- Animations On/Off.
+
+### Tutorial
+- Replay onboarding tutorial.
+
+### Data Management
+- Export data.
+- Import backup.
+
+### Application Information
+- Version number.
+- Release date.
+- Changelog.
+- Features and bug fixes.
+
+In-app support submissions are deferred until public release.
+
+---
+
+# 22. APPLICATION UPDATES
+
+The application checks for updates every three days.
+
+When an update becomes available:
+- Notify the user.
+- Display version number.
+- Display release date.
+- Display changelog.
+- Allow the user to choose when to install.
+
+Do not automatically install updates without user approval.
+
+---
+
+# 23. TECHNICAL ARCHITECTURE
+
+The following are recommended implementation choices rather than mandatory technology decisions.
+
+## 23.1 Frontend
+
+Recommended:
+- React.
+- TypeScript.
+- Tailwind CSS or equivalent design system.
+- Responsive component-based architecture.
+- PWA support.
+
+## 23.2 Backend
+
+Recommended:
+- Supabase or equivalent managed backend.
+- PostgreSQL.
+- Secure authentication.
+- Server-side task settlement.
+- Scheduled background jobs.
+- Cloud storage.
+
+## 23.3 Backend Responsibilities
+
+The backend must authoritatively manage:
+- XP transactions.
+- Task settlement.
+- Recurring occurrence generation.
+- User progression.
+- Achievement eligibility.
+- Cloud synchronisation.
+- Backups.
+
+The frontend must not independently authorise permanent XP transactions.
+
+## 23.4 Multi-user Architecture
+
+Every user-owned record must be associated with an account ID.
+
+Implement database-level access controls to prevent users from accessing other users' data.
+
+---
+
+# 24. PROPOSED DATABASE STRUCTURE
+
+| Entity | Purpose |
+|---|---|
+| Users | Authentication references |
+| Profiles | Display information |
+| Categories | Task categories |
+| Tasks | Task definitions |
+| Task Occurrences | Individual scheduled instances |
+| Recurrence Rules | Recurring configurations |
+| XP Transactions | Rewards and penalties |
+| User Progression | Global XP and level |
+| Category Progression | Category XP and level |
+| Achievements | Achievement definitions |
+| User Achievements | Unlocked achievements |
+| Cosmetic Rewards | Available rewards |
+| User Rewards | User unlock status |
+| Notifications | Preferences and delivery records |
+| User Settings | Application preferences |
+| Sessions | Active session references |
+| Backups | Backup metadata |
+| Audit Events | Important account and progression events |
+
+Task definitions and individual occurrences must be separate records.
+
+This is essential for recurring tasks, historical reporting and midnight settlement.
+
+---
+
+# 25. SECURITY AND RELIABILITY
+
+Implement:
+
+- Secure authentication.
+- Secure password handling through the authentication provider.
+- Database-level user access restrictions.
+- Protected sessions.
+- Server-side validation.
+- Rate limiting.
+- HTTPS.
+- Reliable backup and restoration.
+- Audit records for important operations.
+
+The backend must never trust XP values supplied directly by the frontend.
+
+The system must handle:
+- Duplicate completion requests.
+- Duplicate settlement jobs.
+- Offline synchronisation.
+- Timezone changes.
+- Interrupted backups.
+- Deleted categories.
+- Recurring schedule modifications.
+- Priority changes after completion.
+
+---
+
+# 26. NON-FUNCTIONAL REQUIREMENTS
+
+| Area | Requirement |
+|---|---|
+| Responsiveness | Mobile-first and desktop compatible |
+| Performance | Fast navigation and interactions |
+| Reliability | No duplicate XP transactions |
+| Availability | Cloud service with recovery procedures |
+| Scalability | Future multi-user support |
+| Accessibility | Readable contrast and reduced motion |
+| Security | Account data isolation |
+| Maintainability | Modular architecture |
+| Data integrity | Accurate task and XP history |
+| Offline support | Reliable local operations and synchronisation |
+
+---
+
+# 27. VERSION ROADMAP
+
+## Version 1.0 — Core Release
+
+Required:
+- Authentication.
+- Onboarding.
+- Dashboard.
+- Task management.
+- Recurring tasks.
+- Categories.
+- Global and category XP.
+- Level progression and regression.
+- Achievements.
+- Cosmetic rewards.
+- Overall Performance.
+- Notifications.
+- Profile.
+- Settings.
+- Branding and visual identity.
+- Sound effects.
+- Animation controls.
+- Hold-to-delete.
+- Cloud synchronisation.
+- Offline functionality.
+- Automatic backups.
+- Data export and import.
+- Account management and deletion.
+
+## Version 1.01 — Deferred
+
+- Calendar page.
+- Calendar-based task management.
+
+## Version 2.0 — Deferred
+
+- Task image attachments.
+- Task file attachments.
+- Additional functionality based on Version 1 feedback.
+
+## Public Release Preparation
+
+- In-app Help and Support submissions.
+- User feedback and application rating functionality.
+
+---
+
+# 28. ACCEPTANCE CRITERIA
+
+Version 1.0 must not be considered complete until the following are verified.
+
+### Authentication and Onboarding
+1. Users can register, verify email and log in.
+2. Google sign-in works.
+3. Mandatory onboarding works.
+4. Tutorial demonstration data does not contaminate actual progression.
+
+### Tasks
+5. Users can create one-time and recurring tasks.
+6. Recurring occurrences are generated correctly.
+7. Task completion requires explicit user confirmation.
+8. Midnight settlement works automatically.
+9. Incomplete one-time tasks are removed from active tasks.
+10. Incomplete recurring occurrences are archived.
+11. Historical records remain available.
+12. Task editing restrictions are enforced.
+13. Priority changes recalculate XP correctly.
+
+### Progression
+14. XP rewards and penalties match the fixed priority table.
+15. Global and category balances update correctly.
+16. Level regression works.
+17. XP transactions cannot be duplicated.
+18. Achievements unlock correctly.
+19. Cosmetic reward eligibility updates correctly.
+
+### Interface
+20. Dashboard displays accurate daily information.
+21. Sidebar navigation works on supported devices.
+22. Hold-to-delete works for destructive actions.
+23. Colour palette and typography are applied consistently.
+24. Sound settings work.
+25. Animation settings work.
+26. The application remains usable with animations disabled.
+
+### Performance and Notifications
+27. Performance reports calculate correctly.
+28. Category drill-down works.
+29. Daily summaries are delivered at the selected time.
+30. Weekly summaries cover Sunday through Saturday.
+31. Task reminders follow priority schedules.
+32. Notification preferences are respected.
+
+### Data and Security
+33. Offline changes synchronise correctly.
+34. Backups run and restore successfully.
+35. Export and import work correctly.
+36. Account deletion follows the three-day recovery process.
+37. User data remains isolated.
+38. The application works across supported mobile and desktop screen sizes.
+
+---
+
+# 29. DEVELOPMENT PRIORITIES
+
+Recommended development order:
+
+**Phase 1 — Foundation**
+- Authentication.
+- Database.
+- User profiles.
+- Application shell.
+- Brand identity.
+- Sidebar navigation.
+
+**Phase 2 — Core Task Engine**
+- Task creation.
+- Task editing.
+- Recurrence.
+- Categories.
+- Midnight settlement.
+- Task history.
+
+**Phase 3 — Progression Engine**
+- XP transactions.
+- Global progression.
+- Category progression.
+- Level regression.
+- Achievements.
+- Cosmetic rewards.
+
+**Phase 4 — Main Interface**
+- Dashboard.
+- Tasks page.
+- Categories page.
+- Profile.
+- Overall Performance.
+- Achievements page.
+
+**Phase 5 — Supporting Systems**
+- Notifications.
+- Sound effects.
+- Animations.
+- Settings.
+- Offline support.
+- Cloud synchronisation.
+- Backups.
+
+**Phase 6 — Quality Assurance**
+- Security testing.
+- XP accounting tests.
+- Timezone testing.
+- Recurrence testing.
+- Offline synchronisation testing.
+- Responsive design testing.
+- Accessibility testing.
+
+---
+
+# 30. FINAL PRODUCT DEFINITION
+
+SideQuest is a mobile-first, cloud-backed personal productivity application built around tasks, fitness activities, XP, levels and achievements.
+
+Its defining feature is the integration of everyday responsibilities with a structured RPG-inspired progression system.
+
+The product must combine:
+
+- Reliable task management.
+- Accurate XP accounting.
+- Global and category progression.
+- Meaningful achievements.
+- Historical performance tracking.
+- A distinctive fantasy-inspired visual identity.
+- Simple, intuitive interactions.
+- Secure cloud-based user accounts.
+
+The application should feel like a modern personal quest system, not an ordinary checklist with gaming decorations.
+
+**Primary development principle: Build a reliable task and progression engine first, then build the complete SideQuest experience around it.**
+
+**END OF PRODUCT REQUIREMENTS DOCUMENT — VERSION 1.2**

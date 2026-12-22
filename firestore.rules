@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPriority(p) {
+      return p in ['LOW', 'MEDIUM', 'HIGH', 'VERY_HIGH', 'URGENT'];
+    }
+
+    function isValidXpForPriority(p, xp) {
+      return (p == 'LOW' && xp == 5) ||
+             (p == 'MEDIUM' && xp == 20) ||
+             (p == 'HIGH' && xp == 40) ||
+             (p == 'VERY_HIGH' && xp == 60) ||
+             (p == 'URGENT' && xp == 150);
+    }
+
+    function isValidDateString(s) {
+      return s is string && s.size() == 10 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             (!('username' in data) || (data.username is string && data.username.size() <= 30)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('selectedTitle' in data) || (data.selectedTitle is string && data.selectedTitle.size() <= 60)) &&
+             data.globalXp is int && data.globalXp >= 0 &&
+             data.globalLevel is int && data.globalLevel >= 1 &&
+             data.onboardingCompleted is bool &&
+             (!('tosAcceptedVersion' in data) || (data.tosAcceptedVersion is string && data.tosAcceptedVersion.size() <= 20)) &&
+             (!('tosAcceptedAtMillis' in data) || (data.tosAcceptedAtMillis is int && data.tosAcceptedAtMillis >= 0)) &&
+             (!('themeMode' in data) || data.themeMode in ['DARK', 'LIGHT', 'SYSTEM']) &&
+             (!('accentKey' in data) || data.accentKey in ['ELECTRIC_BLUE', 'QUEST_GOLD', 'ARCANE_CYAN', 'CRIMSON_EMBER']) &&
+             (!('soundEnabled' in data) || data.soundEnabled is bool) &&
+             (!('soundVolume' in data) || (data.soundVolume is number && data.soundVolume >= 0 && data.soundVolume <= 1)) &&
+             (!('animationsEnabled' in data) || data.animationsEnabled is bool) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+             (!('taskRemindersEnabled' in data) || data.taskRemindersEnabled is bool) &&
+             (!('morningSummaryEnabled' in data) || data.morningSummaryEnabled is bool) &&
+             (!('weeklySummaryEnabled' in data) || data.weeklySummaryEnabled is bool) &&
+             (!('morningSummaryHour' in data) || (data.morningSummaryHour is int && data.morningSummaryHour >= 0 && data.morningSummaryHour <= 23)) &&
+             (!('morningSummaryMinute' in data) || (data.morningSummaryMinute is int && data.morningSummaryMinute >= 0 && data.morningSummaryMinute <= 59)) &&
+             (!('dashboardOrder' in data) || (data.dashboardOrder is list && data.dashboardOrder.size() <= 6 && (data.dashboardOrder.size() == 0 || data.dashboardOrder[0] is string))) &&
+             (!('lastSettledDate' in data) || (data.lastSettledDate is string && data.lastSettledDate.size() <= 10)) &&
+             (!('effectiveTimeZone' in data) || (data.effectiveTimeZone is string && data.effectiveTimeZone.size() <= 64)) &&
+             (!('deletionRequestedAtMillis' in data) || (data.deletionRequestedAtMillis is int && data.deletionRequestedAtMillis >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+             data.colorHex is string && data.colorHex.size() == 7 && data.colorHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 30 &&
+             data.categoryXp is int && data.categoryXp >= 0 &&
+             data.categoryLevel is int && data.categoryLevel >= 1 &&
+             data.archived is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.categoryId is string && isValidId(data.categoryId) &&
+             isValidPriority(data.priority) &&
+             data.xpValue is int && isValidXpForPriority(data.priority, data.xpValue) &&
+             isValidDateString(data.assignedDate) &&
+             (!('deadlineTime' in data) || (data.deadlineTime is string && data.deadlineTime.size() <= 10)) &&
+             data.recurring is bool &&
+             data.recurrenceType in ['NONE', 'DAILY', 'WEEKDAYS', 'WEEKLY', 'CUSTOM_INTERVAL', 'CUSTOM_DATES'] &&
+             (!('recurrenceDays' in data) || (data.recurrenceDays is list && data.recurrenceDays.size() <= 7 && (data.recurrenceDays.size() == 0 || data.recurrenceDays[0] is int))) &&
+             (!('recurrenceIntervalDays' in data) || (data.recurrenceIntervalDays is int && data.recurrenceIntervalDays >= 1 && data.recurrenceIntervalDays <= 365)) &&
+             (!('recurrenceCustomDates' in data) || (data.recurrenceCustomDates is list && data.recurrenceCustomDates.size() <= 31 && (data.recurrenceCustomDates.size() == 0 || data.recurrenceCustomDates[0] is string))) &&
+             (!('recurrenceEndDate' in data) || (data.recurrenceEndDate is string && data.recurrenceEndDate.size() <= 10)) &&
+             (!('recurrencePaused' in data) || data.recurrencePaused is bool) &&
+             (!('recurrenceRestartDate' in data) || (data.recurrenceRestartDate is string && data.recurrenceRestartDate.size() <= 10)) &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOccurrence(data, userId) {
+      return data.userId == userId &&
+             data.taskId is string && isValidId(data.taskId) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.categoryId is string && isValidId(data.categoryId) &&
+             isValidPriority(data.priority) &&
+             data.xpValue is int && isValidXpForPriority(data.priority, data.xpValue) &&
+             isValidDateString(data.scheduledDate) &&
+             isValidDateString(data.originalDate) &&
+             (!('deadlineTime' in data) || (data.deadlineTime is string && data.deadlineTime.size() <= 10)) &&
+             data.recurring is bool &&
+             data.status in ['PENDING', 'COMPLETED', 'MISSED', 'DELETED'] &&
+             data.awardedXp is int && data.awardedXp >= -150 && data.awardedXp <= 150 &&
+             (!('completedAtMillis' in data) || (data.completedAtMillis is int && data.completedAtMillis >= 0)) &&
+             (!('settledAtMillis' in data) || (data.settledAtMillis is int && data.settledAtMillis >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidXpTransaction(data, userId) {
+      return data.userId == userId &&
+             (!('occurrenceId' in data) || (data.occurrenceId is string && data.occurrenceId.size() <= 128)) &&
+             (!('taskId' in data) || (data.taskId is string && data.taskId.size() <= 128)) &&
+             (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 128)) &&
+             data.txType in ['COMPLETION_REWARD', 'MISSED_PENALTY', 'COMPLETION_REVERSAL', 'PRIORITY_RECALCULATION'] &&
+             data.deltaXp is int && data.deltaXp >= -150 && data.deltaXp <= 150 &&
+             isValidDateString(data.dateKey) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUnlockedAchievement(data, userId) {
+      return data.userId == userId &&
+             data.achievementId is string && isValidId(data.achievementId) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.unlockedAtMillis is int && data.unlockedAtMillis >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditEvent(data, userId) {
+      return data.userId == userId &&
+             data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 60 &&
+             (!('detail' in data) || (data.detail is string && data.detail.size() <= 240)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'globalXp', 'globalLevel', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'displayName', 'bio', 'photoUrl', 'selectedTitle',
+                         'globalXp', 'globalLevel', 'onboardingCompleted',
+                         'tosAcceptedVersion', 'tosAcceptedAtMillis',
+                         'themeMode', 'accentKey', 'soundEnabled', 'soundVolume', 'animationsEnabled',
+                         'notificationsEnabled', 'taskRemindersEnabled', 'morningSummaryEnabled',
+                         'weeklySummaryEnabled', 'morningSummaryHour', 'morningSummaryMinute',
+                         'dashboardOrder', 'lastSettledDate', 'effectiveTimeZone',
+                         'deletionRequestedAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'username', 'displayName', 'bio', 'photoUrl', 'selectedTitle',
+                         'globalXp', 'globalLevel', 'onboardingCompleted',
+                         'tosAcceptedVersion', 'tosAcceptedAtMillis',
+                         'themeMode', 'accentKey', 'soundEnabled', 'soundVolume', 'animationsEnabled',
+                         'notificationsEnabled', 'taskRemindersEnabled', 'morningSummaryEnabled',
+                         'weeklySummaryEnabled', 'morningSummaryHour', 'morningSummaryMinute',
+                         'dashboardOrder', 'lastSettledDate', 'effectiveTimeZone',
+                         'deletionRequestedAtMillis', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(categoryId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'colorHex', 'iconKey', 'categoryXp', 'categoryLevel', 'archived', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'description', 'colorHex', 'iconKey', 'categoryXp', 'categoryLevel', 'archived', 'createdAt', 'updatedAt']) &&
+                         isValidCategory(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(categoryId) &&
+                         isValidCategory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'colorHex', 'iconKey',
+                           'categoryXp', 'categoryLevel', 'archived', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'categoryId', 'priority', 'xpValue', 'assignedDate', 'recurring', 'recurrenceType', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'notes', 'categoryId', 'priority', 'xpValue',
+                           'assignedDate', 'deadlineTime', 'recurring', 'recurrenceType',
+                           'recurrenceDays', 'recurrenceIntervalDays', 'recurrenceCustomDates',
+                           'recurrenceEndDate', 'recurrencePaused', 'recurrenceRestartDate',
+                           'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTask(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         isValidTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().categoryId == existing().categoryId &&
+                         incoming().assignedDate == existing().assignedDate &&
+                         incoming().deadlineTime == existing().deadlineTime &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'notes', 'priority', 'xpValue',
+                           'recurrenceType', 'recurrenceDays', 'recurrenceIntervalDays',
+                           'recurrenceCustomDates', 'recurrenceEndDate', 'recurrencePaused',
+                           'recurrenceRestartDate', 'active', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /occurrences/{occurrenceId} {
+        allow get: if isOwner(userId) && isValidId(occurrenceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(occurrenceId) &&
+                         incoming().keys().hasAll(['userId', 'taskId', 'title', 'categoryId', 'priority', 'xpValue', 'scheduledDate', 'originalDate', 'recurring', 'status', 'awardedXp', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'taskId', 'title', 'description', 'notes', 'categoryId',
+                           'priority', 'xpValue', 'scheduledDate', 'originalDate', 'deadlineTime',
+                           'recurring', 'status', 'awardedXp', 'completedAtMillis', 'settledAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOccurrence(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(occurrenceId) &&
+                         isValidOccurrence(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().taskId == existing().taskId &&
+                         incoming().categoryId == existing().categoryId &&
+                         incoming().originalDate == existing().originalDate &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Pending task: edit details, reschedule, complete, settle missed, or delete
+                           (existing().status == 'PENDING' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'title', 'description', 'notes', 'priority', 'xpValue',
+                               'scheduledDate', 'status', 'awardedXp', 'completedAtMillis',
+                               'settledAtMillis', 'updatedAt'
+                             ])) ||
+                           // Completed task: title/description/notes locked; ONLY priority & XP recalculation allowed
+                           (existing().status == 'COMPLETED' &&
+                             incoming().status == 'COMPLETED' &&
+                             incoming().title == existing().title &&
+                             incoming().description == existing().description &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'priority', 'xpValue', 'awardedXp', 'updatedAt'
+                             ])) ||
+                           // Missed/Deleted task: terminal except priority recalculation is forbidden
+                           (existing().status in ['MISSED', 'DELETED'] && false)
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(occurrenceId);
+      }
+
+      match /xpTransactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'txType', 'deltaXp', 'dateKey', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'occurrenceId', 'taskId', 'categoryId',
+                           'txType', 'deltaXp', 'dateKey', 'description', 'createdAt'
+                         ]) &&
+                         isValidXpTransaction(incoming(), userId);
+
+        // XP ledger entries are immutable once written; deletion allowed only for account/category purge
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      match /unlockedAchievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(achievementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(achievementId) &&
+                         incoming().keys().hasAll(['userId', 'achievementId', 'title', 'unlockedAtMillis', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'achievementId', 'title', 'unlockedAtMillis', 'createdAt']) &&
+                         isValidUnlockedAchievement(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(achievementId);
+      }
+
+      match /auditEvents/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+                         incoming().keys().hasAll(['userId', 'eventType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'eventType', 'detail', 'createdAt']) &&
+                         isValidAuditEvent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+    }
+  }
+}

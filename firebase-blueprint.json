@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile and Preferences",
+      "description": "Stores user profile, global XP/level, onboarding status, ToS acceptance, settings, and deletion recovery state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching path userId" },
+        "username": { "type": "string", "description": "Handle shown on profile (1..30 chars)" },
+        "displayName": { "type": "string", "description": "Display name (1..50 chars)" },
+        "bio": { "type": "string", "description": "Short biography (0..240 chars)" },
+        "photoUrl": { "type": "string", "description": "Avatar crest key or URI string (0..500 chars)" },
+        "selectedTitle": { "type": "string", "description": "Active unlocked profile title" },
+        "globalXp": { "type": "integer", "description": "Non-negative global XP balance" },
+        "globalLevel": { "type": "integer", "description": "Global level >= 1 computed from 100*(L-1)^2" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether mandatory onboarding is finished" },
+        "tosAcceptedVersion": { "type": "string", "description": "Accepted Terms of Service version" },
+        "tosAcceptedAtMillis": { "type": "integer", "description": "Epoch millis when ToS was accepted" },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "accentKey": { "type": "string", "enum": ["ELECTRIC_BLUE", "QUEST_GOLD", "ARCANE_CYAN", "CRIMSON_EMBER"] },
+        "soundEnabled": { "type": "boolean" },
+        "soundVolume": { "type": "number", "description": "0.0 to 1.0" },
+        "animationsEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "taskRemindersEnabled": { "type": "boolean" },
+        "morningSummaryEnabled": { "type": "boolean" },
+        "weeklySummaryEnabled": { "type": "boolean" },
+        "morningSummaryHour": { "type": "integer" },
+        "morningSummaryMinute": { "type": "integer" },
+        "dashboardOrder": { "type": "array", "description": "Ordered dashboard section keys (<= 6)" },
+        "lastSettledDate": { "type": "string", "description": "Last settled local date YYYY-MM-DD" },
+        "effectiveTimeZone": { "type": "string", "description": "Effective timezone ID" },
+        "deletionRequestedAtMillis": { "type": "integer", "description": "Epoch millis of deletion request or 0" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "globalXp", "globalLevel", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Quest Category",
+      "description": "User-managed quest category with independent XP and level.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "categoryXp": { "type": "integer" },
+        "categoryLevel": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "colorHex", "iconKey", "categoryXp", "categoryLevel", "archived", "createdAt", "updatedAt"]
+    },
+    "TaskDefinition": {
+      "title": "Task Definition",
+      "description": "One-time or recurring quest definition/template.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH", "URGENT"] },
+        "xpValue": { "type": "integer" },
+        "assignedDate": { "type": "string" },
+        "deadlineTime": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "recurrenceType": { "type": "string", "enum": ["NONE", "DAILY", "WEEKDAYS", "WEEKLY", "CUSTOM_INTERVAL", "CUSTOM_DATES"] },
+        "recurrenceDays": { "type": "array" },
+        "recurrenceIntervalDays": { "type": "integer" },
+        "recurrenceCustomDates": { "type": "array" },
+        "recurrenceEndDate": { "type": "string" },
+        "recurrencePaused": { "type": "boolean" },
+        "recurrenceRestartDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "categoryId", "priority", "xpValue", "assignedDate", "recurring", "recurrenceType", "active", "createdAt", "updatedAt"]
+    },
+    "TaskOccurrence": {
+      "title": "Task Occurrence",
+      "description": "Individual daily scheduled or historical instance of a task.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH", "URGENT"] },
+        "xpValue": { "type": "integer" },
+        "scheduledDate": { "type": "string" },
+        "originalDate": { "type": "string" },
+        "deadlineTime": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "MISSED", "DELETED"] },
+        "awardedXp": { "type": "integer" },
+        "completedAtMillis": { "type": "integer" },
+        "settledAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "taskId", "title", "categoryId", "priority", "xpValue", "scheduledDate", "originalDate", "recurring", "status", "awardedXp", "createdAt", "updatedAt"]
+    },
+    "XpTransaction": {
+      "title": "XP Transaction",
+      "description": "Immutable ledger entry for every XP reward, penalty, reversal, or recalculation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "occurrenceId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["COMPLETION_REWARD", "MISSED_PENALTY", "COMPLETION_REVERSAL", "PRIORITY_RECALCULATION"] },
+        "deltaXp": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txType", "deltaXp", "dateKey", "createdAt"]
+    },
+    "UnlockedAchievement": {
+      "title": "Unlocked Achievement",
+      "description": "Record of an achievement unlocked by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "achievementId": { "type": "string" },
+        "title": { "type": "string" },
+        "unlockedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "achievementId", "title", "unlockedAtMillis", "createdAt"]
+    },
+    "AuditEvent": {
+      "title": "Audit Event",
+      "description": "Append-only record of significant account and progression events.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "detail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profile, progression balances, onboarding state, and settings"
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "User-scoped quest categories with independent XP and level"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "TaskDefinition" },
+      "description": "User-scoped task definitions and recurring schedules"
+    },
+    "/users/{userId}/occurrences/{occurrenceId}": {
+      "schema": { "$ref": "TaskOccurrence" },
+      "description": "User-scoped daily and historical task occurrences"
+    },
+    "/users/{userId}/xpTransactions/{txId}": {
+      "schema": { "$ref": "XpTransaction" },
+      "description": "User-scoped immutable XP transaction ledger"
+    },
+    "/users/{userId}/unlockedAchievements/{achievementId}": {
+      "schema": { "$ref": "UnlockedAchievement" },
+      "description": "User-scoped unlocked achievement records"
+    },
+    "/users/{userId}/auditEvents/{eventId}": {
+      "schema": { "$ref": "AuditEvent" },
+      "description": "User-scoped audit log entries"
+    }
+  }
+}

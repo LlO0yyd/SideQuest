@@ -1,0 +1,80 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// SideQuest Brand Palette (PRD v1.2 Section 3.3)
+val CharcoalBg = Color(0xFF17191F)
+val CharcoalSurface = Color(0xFF1E212A)
+val CharcoalSurfaceLowest = Color(0xFF12141A)
+val CharcoalSurfaceHigh = Color(0xFF252935)
+val CharcoalSurfaceHighest = Color(0xFF2E3342)
+val CharcoalSurfaceHighestContainer = Color(0xFF363C4E)
+val CharcoalInputSurface = Color(0xFF1D2027)
+val CharcoalBorder = Color(0xFF323849)
+val EmblemBacking = Color(0xFF0E1117)
+val HeroVignetteTop = Color(0xFF0A0C10)
+
+val ElectricBlue = Color(0xFF168BFF)
+val ElectricBlueSoft = Color(0xFF60B0FF)
+val ElectricBlueContainer = Color(0xFF0E2A4A)
+
+val QuestGold = Color(0xFFE9A928)
+val QuestGoldBright = Color(0xFFF6C65B)
+val QuestGoldContainer = Color(0xFF3A2B0D)
+
+val ArcaneCyan = Color(0xFF00C2D1)
+val ArcaneCyanSoft = Color(0xFF3FD9E6)
+val CrimsonEmber = Color(0xFFE65C4F)
+val CrimsonEmberSoft = Color(0xFFF5867B)
+
+val WarmIvory = Color(0xFFE9E5DC)
+val MutedParchment = Color(0xFFA6A298)
+val SubtleSlate = Color(0xFF8D93A5)
+
+val SuccessGreen = Color(0xFF2ECC71)
+val SuccessGreenContainer = Color(0xFF113522)
+val DangerRed = Color(0xFFF57575)
+val DangerRedSolid = Color(0xFFB83227)
+val DangerRedContainer = Color(0xFF3E191B)
+val DangerRedOnContainer = Color(0xFFFFB4B4)
+val WarningAmber = Color(0xFFF39C12)
+
+// Priority Tier Colors (Dark Mode)
+val PriorityLowColor = Color(0xFF64B5F6)
+val PriorityMediumColor = Color(0xFF2ECC71)
+val PriorityHighColor = Color(0xFFE9A928)
+val PriorityVeryHighColor = Color(0xFFFF7A45)
+val PriorityUrgentColor = Color(0xFFF57575)
+
+// Light Mode Palette
+val ParchmentLightBg = Color(0xFFF5F2EB)
+val ParchmentLightSurface = Color(0xFFFFFFFF)
+val ParchmentLightSurfaceLow = Color(0xFFFAF8F4)
+val ParchmentLightInputSurface = Color(0xFFF3EFE6)
+val ParchmentLightSurfaceHigh = Color(0xFFECE8DE)
+val ParchmentLightSurfaceContainerHigh = Color(0xFFE4DFD3)
+val ParchmentLightSurfaceHighest = Color(0xFFDDD6C8)
+val ParchmentLightBorder = Color(0xFFD6CFC0)
+val CharcoalInk = Color(0xFF17191F)
+val MutedInk = Color(0xFF5D616E)
+
+val ElectricBlueLight = Color(0xFF095BB5)
+val QuestGoldLight = Color(0xFF915E00)
+val QuestGoldBrightLight = Color(0xFF7A4E00)
+val QuestGoldContainerLight = Color(0xFFFDF0CE)
+val QuestGoldOnContainerLight = Color(0xFF6B4700)
+val ArcaneCyanLight = Color(0xFF007480)
+val CrimsonEmberLight = Color(0xFFB33226)
+
+val SuccessGreenLight = Color(0xFF176939)
+val SuccessGreenContainerLight = Color(0xFFDDF5E7)
+val DangerRedLight = Color(0xFFB83227)
+val DangerRedContainerLight = Color(0xFFFCE8E6)
+val DangerRedOnContainerLight = Color(0xFF7D1A12)
+
+// Priority Tier Colors (Light Mode)
+val PriorityLowLightColor = Color(0xFF1565C0)
+val PriorityMediumLightColor = Color(0xFF176939)
+val PriorityHighLightColor = Color(0xFF8A5900)
+val PriorityVeryHighLightColor = Color(0xFFA63B0A)
+val PriorityUrgentLightColor = Color(0xFFB83227)

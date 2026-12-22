@@ -1,0 +1,762 @@
+package com.example.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.data.model.QuestPriority
+import com.example.data.model.SideQuestEvent
+import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.LocalAnimationsEnabled
+import com.example.ui.theme.LocalSideQuestColors
+import com.example.ui.theme.SideQuestRadius
+import com.example.ui.theme.contrastContentColorFor
+import kotlinx.coroutines.launch
+
+/**
+ * Dedicated sidebar toggle icon (NOT the conventional 3-line hamburger icon, per PRD Section 4.1).
+ */
+@Composable
+fun SidebarToggleIcon(
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    modifier: Modifier = Modifier.size(22.dp)
+) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.085f
+        val r = CornerRadius(size.minDimension * 0.2f, size.minDimension * 0.2f)
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
+            size = Size(size.width - strokeWidth, size.height - strokeWidth),
+            cornerRadius = r,
+            style = Stroke(width = strokeWidth)
+        )
+        val dividerX = size.width * 0.36f
+        drawLine(
+            color = tint,
+            start = Offset(dividerX, strokeWidth),
+            end = Offset(dividerX, size.height - strokeWidth),
+            strokeWidth = strokeWidth
+        )
+        // Subtle indicator bar inside sidebar rail
+        drawLine(
+            color = tint,
+            start = Offset(size.width * 0.2f, size.height * 0.36f),
+            end = Offset(size.width * 0.2f, size.height * 0.64f),
+            strokeWidth = strokeWidth * 1.1f
+        )
+    }
+}
+
+@Composable
+fun SideQuestTopBar(
+    title: String,
+    subtitle: String? = null,
+    showSidebarButton: Boolean,
+    onOpenSidebar: () -> Unit,
+    globalLevel: Long? = null,
+    trailingAction: @Composable (() -> Unit)? = null
+) {
+    val ext = LocalSideQuestColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showSidebarButton) {
+                IconButton(
+                    onClick = onOpenSidebar,
+                    modifier = Modifier.testTag("sidebar_toggle_button")
+                ) {
+                    SidebarToggleIcon(tint = MaterialTheme.colorScheme.onBackground)
+                }
+            } else {
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (globalLevel != null) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = ext.goldContainer,
+                    border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.6f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WorkspacePremium,
+                            contentDescription = "Global Level",
+                            tint = ext.goldBright,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "LVL $globalLevel",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = ext.goldBright,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            if (trailingAction != null) {
+                Spacer(Modifier.width(4.dp))
+                trailingAction()
+            } else {
+                Spacer(Modifier.width(8.dp))
+            }
+        }
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            thickness = 1.dp
+        )
+    }
+}
+
+@Composable
+fun XpProgressBar(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 10.dp,
+    startColor: Color = MaterialTheme.colorScheme.primary,
+    endColor: Color = LocalSideQuestColors.current.goldBright,
+    progressDescription: String = "Experience progress",
+    valueDescription: String? = null
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+    val clamped = fraction.coerceIn(0f, 1f)
+    val percent = (clamped * 100).toInt()
+    val announcedValue = valueDescription ?: "$percent percent"
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(999.dp))
+            .background(trackColor)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+            .semantics(mergeDescendants = true) {
+                contentDescription = progressDescription
+                stateDescription = announcedValue
+                progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f)
+            }
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clamped)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(SideQuestRadius.pill))
+                    .background(Brush.horizontalGradient(listOf(startColor, endColor)))
+            )
+        }
+    }
+}
+
+@Composable
+fun PriorityBadge(priority: QuestPriority, showXp: Boolean = true) {
+    val priorityColor = LocalSideQuestColors.current.priorityColor(priority)
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = priorityColor.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, priorityColor.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(priorityColor)
+            )
+            Text(
+                text = if (showXp) "${priority.displayName} · +${priority.xpReward} XP" else priority.displayName,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = priorityColor
+            )
+        }
+    }
+}
+
+fun categoryIconFor(key: String): ImageVector = when (key.lowercase()) {
+    "fitness" -> Icons.Outlined.FitnessCenter
+    "academic" -> Icons.Outlined.School
+    "work" -> Icons.Outlined.WorkOutline
+    "personal" -> Icons.Outlined.AutoAwesome
+    "health" -> Icons.Outlined.HealthAndSafety
+    "finance" -> Icons.Outlined.AccountBalanceWallet
+    "creative" -> Icons.Outlined.Brush
+    "social" -> Icons.Outlined.Group
+    else -> Icons.Outlined.Star
+}
+
+val CATEGORY_ICON_KEYS = listOf(
+    "fitness" to "Fitness",
+    "academic" to "Academic",
+    "work" to "Work",
+    "personal" to "Growth",
+    "health" to "Health",
+    "finance" to "Finance",
+    "creative" to "Creative",
+    "social" to "Social",
+    "star" to "Quest"
+)
+
+val CATEGORY_COLOR_SWATCHES = listOf(
+    "#168BFF",
+    "#E9A928",
+    "#E65C4F",
+    "#00C2D1",
+    "#2ECC71",
+    "#9B72FF",
+    "#FF7A45",
+    "#E84393"
+)
+
+fun parseHexColor(hex: String, fallback: Color = ElectricBlue): Color {
+    return try {
+        Color(android.graphics.Color.parseColor(hex))
+    } catch (_: Exception) {
+        fallback
+    }
+}
+
+@Composable
+fun CategoryBadge(name: String, colorHex: String, iconKey: String) {
+    val color = parseHexColor(colorHex, MaterialTheme.colorScheme.primary)
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = color.copy(alpha = 0.14f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = categoryIconFor(iconKey),
+                contentDescription = name,
+                tint = color,
+                modifier = Modifier.size(13.dp)
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * PRD Section 15: Two-second hold-to-delete destructive action button with visible progress bar,
+ * automatic cancel on early release, and haptic feedback on completion.
+ */
+@Composable
+fun HoldToDeleteButton(
+    label: String,
+    onConfirmed: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdDurationMillis: Int = 2000,
+    enabled: Boolean = true,
+    testTag: String = "hold_to_delete_button"
+) {
+    val ext = LocalSideQuestColors.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(0f) }
+    var isHolding by remember { mutableStateOf(false) }
+    var showAccessibleConfirm by remember { mutableStateOf(false) }
+    val percent = (progress.value.coerceIn(0f, 1f) * 100).toInt()
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (enabled) ext.dangerContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(
+                    width = 1.dp,
+                    color = if (enabled) ext.danger.copy(alpha = if (isHolding) 0.95f else 0.55f)
+                    else MaterialTheme.colorScheme.outline,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .focusable(enabled = enabled)
+                .onKeyEvent { keyEvent ->
+                    if (
+                        enabled &&
+                        keyEvent.type == KeyEventType.KeyUp &&
+                        (keyEvent.key == Key.Enter || keyEvent.key == Key.Spacebar)
+                    ) {
+                        showAccessibleConfirm = true
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = "$label. Destructive action. Hold for 2 seconds, or activate to open confirmation dialog."
+                    stateDescription = when {
+                        !enabled -> "Disabled"
+                        isHolding -> "Holding to confirm, $percent percent"
+                        else -> "Ready"
+                    }
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress.value.coerceIn(0f, 1f), 0f..1f)
+                    if (!enabled) {
+                        disabled()
+                    } else {
+                        onClick(label = "Open confirmation dialog for $label") {
+                            showAccessibleConfirm = true
+                            true
+                        }
+                    }
+                }
+                .testTag(testTag)
+                .pointerInput(enabled, holdDurationMillis) {
+                    if (!enabled) return@pointerInput
+                    detectTapGestures(
+                        onPress = {
+                            isHolding = true
+                            val animJob = scope.launch {
+                                progress.snapTo(0f)
+                                progress.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = tween(durationMillis = holdDurationMillis, easing = LinearEasing)
+                                )
+                                if (progress.value >= 0.99f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onConfirmed()
+                                }
+                            }
+                            tryAwaitRelease()
+                            isHolding = false
+                            if (animJob.isActive) {
+                                animJob.cancel()
+                                scope.launch {
+                                    progress.animateTo(0f, tween(180))
+                                }
+                            }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (progress.value > 0f) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxWidth(progress.value.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(ext.dangerFill)
+                )
+            }
+            val useFilledForeground = progress.value > 0.55f
+            val contentTint = if (useFilledForeground) ext.onDangerFill else ext.danger
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.DeleteForever,
+                    contentDescription = null,
+                    tint = contentTint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = if (isHolding) "Hold to confirm… $percent%" else "$label (Hold 2s)",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = contentTint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        TextButton(
+            onClick = { showAccessibleConfirm = true },
+            enabled = enabled,
+            modifier = Modifier.testTag("${testTag}_accessible_alt")
+        ) {
+            Text(
+                text = "Confirm without holding",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (enabled) ext.danger else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (showAccessibleConfirm) {
+        ConfirmQuestActionDialog(
+            title = "Confirm Action",
+            message = "Are you sure you want to proceed with \"$label\"? This destructive action cannot be undone.",
+            confirmLabel = label,
+            confirmContainerColor = ext.dangerFill,
+            confirmContentColor = ext.onDangerFill,
+            onConfirm = {
+                showAccessibleConfirm = false
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onConfirmed()
+            },
+            onDismiss = { showAccessibleConfirm = false }
+        )
+    }
+}
+
+@Composable
+fun EmptyStateCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(4.dp))
+                Button(onClick = onAction) {
+                    Text(actionLabel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EventCelebrationOverlay(
+    event: SideQuestEvent?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalSideQuestColors.current
+    val animationsOn = LocalAnimationsEnabled.current
+    val visible = event != null
+
+    if (!animationsOn) {
+        if (event != null) {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                EventBannerContent(event = event, ext = ext, onDismiss = onDismiss)
+            }
+        }
+        return
+    }
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(180)) + slideInVertically(spring(dampingRatio = 0.75f)) { -it / 2 } + scaleIn(initialScale = 0.92f),
+        exit = fadeOut(tween(180)) + slideOutVertically { -it / 2 },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        event?.let { EventBannerContent(event = it, ext = ext, onDismiss = onDismiss) }
+    }
+}
+
+@Composable
+private fun EventBannerContent(
+    event: SideQuestEvent,
+    ext: com.example.ui.theme.SideQuestExtendedColors,
+    onDismiss: () -> Unit
+) {
+    val (bg, border, icon, title, subtitle) = when (event) {
+        is SideQuestEvent.XpEarned -> BannerData(
+            ext.goldContainer, ext.goldBright, Icons.Rounded.TrendingUp,
+            "+${event.amount} XP", event.taskTitle
+        )
+        is SideQuestEvent.XpDeducted -> BannerData(
+            ext.dangerContainer, ext.danger, Icons.Rounded.TrendingDown,
+            "${event.amount} XP", event.reason
+        )
+        is SideQuestEvent.LevelUp -> BannerData(
+            ext.goldContainer, ext.goldBright, Icons.Rounded.WorkspacePremium,
+            "${event.scopeLabel} Level ${event.newLevel}!", "New milestone reached"
+        )
+        is SideQuestEvent.LevelDown -> BannerData(
+            ext.dangerContainer, ext.danger, Icons.Rounded.TrendingDown,
+            "${event.scopeLabel} Level ${event.newLevel}", "Level adjusted after XP loss"
+        )
+        is SideQuestEvent.AchievementUnlocked -> BannerData(
+            ext.goldContainer, ext.goldBright, Icons.Rounded.AutoAwesome,
+            "Achievement: ${event.title}",
+            event.rewardTitle?.let { "Title unlocked: $it" } ?: "View on Achievements page"
+        )
+        is SideQuestEvent.InfoMessage -> BannerData(
+            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer,
+            Icons.Rounded.AutoAwesome, "SideQuest", event.message
+        )
+        is SideQuestEvent.ErrorMessage -> BannerData(
+            ext.dangerContainer, ext.danger, Icons.Rounded.ErrorOutline,
+            "Action Failed", event.message
+        )
+    }
+
+    val liveMode = if (event is SideQuestEvent.ErrorMessage) LiveRegionMode.Assertive else LiveRegionMode.Polite
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border.copy(alpha = 0.75f)),
+        shadowElevation = 6.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = liveMode }
+            .clickable(onClick = onDismiss)
+            .testTag("event_celebration_banner")
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(border.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = border, modifier = Modifier.size(20.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = if (event is SideQuestEvent.LevelUp || event is SideQuestEvent.AchievementUnlocked)
+                        MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("dismiss_event_banner_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss notification",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+private data class BannerData(
+    val bg: Color,
+    val border: Color,
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String
+)
+
+@Composable
+fun ConfirmQuestActionDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    confirmContainerColor: Color = MaterialTheme.colorScheme.primary,
+    confirmContentColor: Color = contrastContentColorFor(confirmContainerColor),
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    SideQuestAlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium)
+        },
+        text = {
+            Text(text = message, style = MaterialTheme.typography.bodyMedium)
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = confirmContainerColor,
+                    contentColor = confirmContentColor
+                ),
+                modifier = Modifier.testTag("confirm_dialog_button")
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
