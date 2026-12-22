@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,35 +41,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
-import com.example.R
 import com.example.data.auth.attemptAutoSignIn
 import com.example.data.auth.onGoogleSignInClicked
+import com.example.ui.components.SideQuestAmbientBackdrop
+import com.example.ui.components.SideQuestBrandSeal
+import com.example.ui.components.SideQuestGlassCard
 import com.example.ui.components.SideQuestInlineErrorBanner
-import com.example.ui.theme.CharcoalBg
-import com.example.ui.theme.CharcoalBorder
-import com.example.ui.theme.CharcoalSurface
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.HeroVignetteTop
-import com.example.ui.theme.MutedParchment
-import com.example.ui.theme.QuestGold
-import com.example.ui.theme.QuestGoldBright
+import com.example.ui.components.sideQuestPressScale
+import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.WarmIvory
+import com.example.ui.theme.SideQuestSpacing
 
 @Composable
 fun AuthScreen(
@@ -78,6 +69,7 @@ fun AuthScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val ext = LocalSideQuestColors.current
 
     var isLoading by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -92,134 +84,119 @@ fun AuthScreen(
         )
     }
 
-    Box(
+    SideQuestAmbientBackdrop(
         modifier = Modifier
             .fillMaxSize()
-            .background(CharcoalBg)
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(ElectricBlue.copy(alpha = 0.07f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.16f),
-                        radius = size.width * 0.72f
-                    )
-                )
-            }
+            .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .imePadding()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            // Full-bleed atmospheric scroll hero framed around the right-weighted scroll art
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(310.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_hero_scroll),
-                    contentDescription = "SideQuest fantasy parchment scroll emblem",
-                    contentScale = ContentScale.Crop,
-                    alignment = BiasAlignment(0.45f, 0f),
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Soft top/bottom vignette blending cleanly into CharcoalBg
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to HeroVignetteTop.copy(alpha = 0.45f),
-                                0.35f to Color.Transparent,
-                                0.72f to CharcoalBg.copy(alpha = 0.55f),
-                                1f to CharcoalBg
-                            )
-                        )
-                )
-            }
-
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 500.dp)
-                    .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .fillMaxSize()
+                    .widthIn(max = 480.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = SideQuestSpacing.xxl, vertical = SideQuestSpacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                // Brand Identity Lockup
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = QuestGold.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, QuestGold.copy(alpha = 0.42f))
-                ) {
-                    Text(
-                        text = "REAL-LIFE RPG PRODUCTIVITY",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = QuestGoldBright,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "SIDEQUEST",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = QuestGoldBright,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Your life. Your quests. Your progression.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = WarmIvory.copy(alpha = 0.88f),
-                    textAlign = TextAlign.Center
-                )
+                Spacer(Modifier.height(SideQuestSpacing.lg))
 
-                Spacer(Modifier.height(26.dp))
-
-                // Value Proposition List with subtle dividers
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = CharcoalSurface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, CharcoalBorder.copy(alpha = 0.75f)),
-                    modifier = Modifier.fillMaxWidth()
+                // Floating glass emblem frame catching the subtle ambient glow
+                SideQuestGlassCard(
+                    shape = RoundedCornerShape(SideQuestRadius.hero),
+                    elevated = true,
+                    accentBorder = ext.gold,
+                    modifier = Modifier.size(68.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        AuthFeatureRow(
-                            icon = Icons.Rounded.AutoAwesome,
-                            tint = QuestGold,
-                            title = "XP & Exponential Levels",
-                            desc = "Fixed XP tiers (+5 to +150) level you up globally and per category."
-                        )
-                        AuthFeatureRow(
-                            icon = Icons.Rounded.CloudDone,
-                            tint = ElectricBlue,
-                            title = "Cloud Synced & Offline Ready",
-                            desc = "Quests, recurring schedules, and XP ledger stay isolated to your account."
-                        )
-                        AuthFeatureRow(
-                            icon = Icons.Rounded.Shield,
-                            tint = SuccessGreen,
-                            title = "Midnight Settlement Discipline",
-                            desc = "Fair daily evaluation with idempotent transactions—no duplicate XP."
+                        SideQuestBrandSeal(
+                            modifier = Modifier.size(42.dp),
+                            strokeColor = ext.goldBright,
+                            innerAccentColor = ext.gold
                         )
                     }
                 }
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(SideQuestSpacing.xl))
+
+                Text(
+                    text = "REAL-LIFE RPG PRODUCTIVITY",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.8.sp
+                    ),
+                    color = ext.gold,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(SideQuestSpacing.xs))
+                Text(
+                    text = "SIDEQUEST",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = ext.goldBright,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(SideQuestSpacing.xs))
+                Text(
+                    text = "Your life. Your quests. Your progression.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(SideQuestSpacing.section))
+
+                // Floating frosted-glass value-proposition card
+                SideQuestGlassCard(
+                    shape = RoundedCornerShape(SideQuestRadius.panel),
+                    elevated = true,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AuthFeatureRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        iconContainer = ext.goldContainer,
+                        iconTint = ext.goldBright,
+                        iconBorder = ext.gold.copy(alpha = 0.42f),
+                        title = "XP & Exponential Levels",
+                        desc = "Fixed XP tiers (+5 to +150) advance you globally and per category."
+                    )
+                    HorizontalDivider(color = ext.glassBorderBottom)
+                    AuthFeatureRow(
+                        icon = Icons.Outlined.CloudDone,
+                        iconContainer = ext.functionalBlueContainer,
+                        iconTint = ext.functionalBlueBright,
+                        iconBorder = ext.functionalBlueBright.copy(alpha = 0.42f),
+                        title = "Cloud Synced & Offline Ready",
+                        desc = "Quests, recurring schedules, and XP ledger stay isolated to your account."
+                    )
+                    HorizontalDivider(color = ext.glassBorderBottom)
+                    AuthFeatureRow(
+                        icon = Icons.Outlined.Shield,
+                        iconContainer = ext.successContainer,
+                        iconTint = ext.success,
+                        iconBorder = ext.success.copy(alpha = 0.42f),
+                        title = "Midnight Settlement Discipline",
+                        desc = "Fair daily evaluation with idempotent transactions—no duplicate XP."
+                    )
+                }
+
+                Spacer(Modifier.height(SideQuestSpacing.section))
 
                 if (errorText != null) {
                     SideQuestInlineErrorBanner(
                         message = errorText!!,
-                        modifier = Modifier.padding(bottom = 14.dp)
+                        modifier = Modifier.padding(bottom = SideQuestSpacing.md)
                     )
                 }
 
+                val ctaInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = {
                         errorText = null
@@ -242,20 +219,22 @@ fun AuthScreen(
                         )
                     },
                     enabled = !isLoading,
-                    shape = RoundedCornerShape(14.dp),
+                    interactionSource = ctaInteraction,
+                    shape = RoundedCornerShape(SideQuestRadius.control),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ElectricBlue,
-                        contentColor = CharcoalBg
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(52.dp)
+                        .sideQuestPressScale(ctaInteraction)
                         .testTag("google_sign_in_button")
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = CharcoalBg,
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.size(10.dp))
@@ -271,14 +250,14 @@ fun AuthScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(SideQuestSpacing.md))
                 Text(
                     text = "Protected by Google Identity & private Cloud Firestore isolation.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MutedParchment,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(SideQuestSpacing.lg))
             }
         }
     }
@@ -286,28 +265,33 @@ fun AuthScreen(
 
 @Composable
 private fun AuthFeatureRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
+    icon: ImageVector,
+    iconContainer: Color,
+    iconTint: Color,
+    iconBorder: Color,
     title: String,
     desc: String
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SideQuestSpacing.lg, vertical = SideQuestSpacing.md + 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(SideQuestSpacing.md),
         verticalAlignment = Alignment.Top
     ) {
         Surface(
-            shape = RoundedCornerShape(11.dp),
-            color = tint.copy(alpha = 0.16f),
-            border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
-            modifier = Modifier.size(40.dp)
+            shape = RoundedCornerShape(SideQuestRadius.badge),
+            color = iconContainer,
+            border = BorderStroke(1.dp, iconBorder),
+            modifier = Modifier.size(34.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = title, tint = iconTint, modifier = Modifier.size(18.dp))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = WarmIvory)
-            Text(desc, style = MaterialTheme.typography.bodySmall, color = MutedParchment)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

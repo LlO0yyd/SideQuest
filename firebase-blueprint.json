@@ -17,7 +17,7 @@
         "tosAcceptedVersion": { "type": "string", "description": "Accepted Terms of Service version" },
         "tosAcceptedAtMillis": { "type": "integer", "description": "Epoch millis when ToS was accepted" },
         "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
-        "accentKey": { "type": "string", "enum": ["ELECTRIC_BLUE", "QUEST_GOLD", "ARCANE_CYAN", "CRIMSON_EMBER"] },
+        "accentKey": { "type": "string", "enum": ["QUEST_GOLD", "ELECTRIC_BLUE", "ARCANE_CYAN", "EMERALD_SAGE", "ROYAL_VIOLET", "CRIMSON_EMBER"] },
         "soundEnabled": { "type": "boolean" },
         "soundVolume": { "type": "number", "description": "0.0 to 1.0" },
         "animationsEnabled": { "type": "boolean" },

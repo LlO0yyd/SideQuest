@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -37,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.engine.DateHelper
@@ -50,11 +46,12 @@ import com.example.data.model.XpTransaction
 import com.example.ui.components.CategoryBadge
 import com.example.ui.components.CompletionBarChart
 import com.example.ui.components.PriorityDistributionBars
+import com.example.ui.components.SideQuestGlassCard
 import com.example.ui.components.SideQuestSegmentedControl
 import com.example.ui.components.SideQuestTopBar
 import com.example.ui.components.XpProgressBar
 import com.example.ui.components.XpTrendChart
-import com.example.ui.components.parseHexColor
+import com.example.ui.components.sideQuestPressScale
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
@@ -93,10 +90,10 @@ fun PerformanceScreen(
         )
     }
 
-    val chartColor = drillCategory?.let { parseHexColor(it.colorHex, ext.gold) } ?: ext.gold
+    val chartLineColor = ext.gold
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = drillCategory?.name ?: "Overall Performance",
@@ -147,7 +144,7 @@ fun PerformanceScreen(
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatCard("Completed", snapshot.completedCount.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                            StatCard("Completed", snapshot.completedCount.toString(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                             StatCard("Incomplete", snapshot.incompleteCount.toString(), MaterialTheme.colorScheme.onSurfaceVariant, Modifier.weight(1f))
                             StatCard(
                                 "Rate",
@@ -162,7 +159,7 @@ fun PerformanceScreen(
                 // XP Trend Chart
                 item {
                     ChartCard(title = if (drillCategory != null) "${drillCategory!!.name} XP Trend" else "Net XP Over Time") {
-                        XpTrendChart(buckets = snapshot.series, lineColor = chartColor)
+                        XpTrendChart(buckets = snapshot.series, lineColor = chartLineColor)
                     }
                 }
 
@@ -192,14 +189,16 @@ fun PerformanceScreen(
                     snapshot.categoryBreakdown.forEach { stat ->
                         item(key = "cat_stat_${stat.category.id}") {
                             val prog = ProgressionEngine.xpProgressWithinLevel(stat.category.categoryXp)
-                            val cColor = parseHexColor(stat.category.colorHex, MaterialTheme.colorScheme.primary)
+                            val rowInteraction = remember { MutableInteractionSource() }
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                onClick = { drillCategory = stat.category },
+                                interactionSource = rowInteraction,
+                                shape = RoundedCornerShape(SideQuestRadius.card),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { drillCategory = stat.category }
+                                    .sideQuestPressScale(rowInteraction)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(14.dp),
@@ -214,7 +213,7 @@ fun PerformanceScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 "Lvl ${prog.level} · ${(stat.completionRate * 100).toInt()}%",
-                                                style = MaterialTheme.typography.labelMedium,
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Icon(
@@ -227,9 +226,8 @@ fun PerformanceScreen(
                                     }
                                     XpProgressBar(
                                         fraction = prog.fraction,
-                                        height = 7.dp,
-                                        startColor = cColor,
-                                        endColor = ext.gold,
+                                        height = 6.dp,
+                                        fillColor = MaterialTheme.colorScheme.primary,
                                         progressDescription = "${stat.category.name} Level ${prog.level} progress",
                                         valueDescription = "${prog.xpIntoLevel} of ${prog.xpRequiredForNext} XP toward Level ${prog.level + 1}"
                                     )
@@ -244,7 +242,7 @@ fun PerformanceScreen(
                                         )
                                         Text(
                                             "Period Net: ${if (stat.netXp >= 0) "+${stat.netXp}" else "${stat.netXp}"} XP",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                             color = if (stat.netXp >= 0) ext.goldBright else ext.danger
                                         )
                                     }
@@ -255,29 +253,28 @@ fun PerformanceScreen(
                 } else if (drillCategory != null) {
                     val catProg = ProgressionEngine.xpProgressWithinLevel(drillCategory!!.categoryXp)
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, chartColor.copy(alpha = 0.45f)),
+                        SideQuestGlassCard(
+                            shape = RoundedCornerShape(SideQuestRadius.panel),
+                            elevated = true,
+                            accentBorder = ext.gold,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Category Progression", style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     "Level ${catProg.level} · ${catProg.totalXp} Total XP",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = chartColor
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = ext.goldBright
                                 )
                                 XpProgressBar(
                                     fraction = catProg.fraction,
-                                    startColor = chartColor,
-                                    endColor = ext.gold,
+                                    fillColor = MaterialTheme.colorScheme.primary,
                                     progressDescription = "${drillCategory!!.name} Level ${catProg.level} progress",
                                     valueDescription = "${catProg.xpIntoLevel} of ${catProg.xpRequiredForNext} XP toward Level ${catProg.level + 1}"
                                 )
                                 Text(
                                     "${catProg.xpIntoLevel} / ${catProg.xpRequiredForNext} XP toward Level ${catProg.level + 1}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -293,10 +290,8 @@ fun PerformanceScreen(
 
 @Composable
 private fun StatCard(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(SideQuestRadius.card - 2.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    SideQuestGlassCard(
+        shape = RoundedCornerShape(SideQuestRadius.card),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(SideQuestSpacing.md), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -322,10 +317,9 @@ private fun StatCard(label: String, value: String, color: Color, modifier: Modif
 
 @Composable
 private fun ChartCard(title: String, content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    SideQuestGlassCard(
+        shape = RoundedCornerShape(SideQuestRadius.panel),
+        elevated = true,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,3 +1,27 @@
 <resources>
     <string name="app_name">SideQuest</string>
+    <string name="widget_progression_label">SideQuest Progression</string>
+    <string name="widget_progression_description">Track your SideQuest level, total XP, and progress to the next level.</string>
+    <string name="widget_daily_quest_label">SideQuest Daily Quests</string>
+    <string name="widget_daily_quest_description">Monitor today\'s completed quests and jump into SideQuest.</string>
+    <string name="widget_crest_cd">SideQuest emblem</string>
+    <string name="widget_xp_bar_cd">XP progress toward next level</string>
+    <string name="widget_quest_bar_cd">Today\'s quest completion progress</string>
+    <string name="widget_open_quests_cd">Open today\'s quests in SideQuest</string>
+    <string name="widget_default_level">LEVEL 1</string>
+    <string name="widget_default_title">INITIATE</string>
+    <string name="widget_default_total_xp">0 XP</string>
+    <string name="widget_total_xp_label">TOTAL XP</string>
+    <string name="widget_default_remaining_xp">100 XP to Level 2</string>
+    <string name="widget_default_level_span">0 / 100 XP</string>
+    <string name="widget_sign_in_progression">Sign in to SideQuest to sync your level and XP.</string>
+    <string name="widget_todays_quests">TODAY\'S QUESTS</string>
+    <string name="widget_default_date">Today</string>
+    <string name="widget_open_quests_cta">Open Quests →</string>
+    <string name="widget_add_quest_cta">Add Quest →</string>
+    <string name="widget_open_app_cta">Open App</string>
+    <string name="widget_default_ratio">0 / 0</string>
+    <string name="widget_completed_label">completed</string>
+    <string name="widget_default_pct_remaining">0% · 0 left</string>
+    <string name="widget_sign_in_quests">Sign in to SideQuest to view today\'s quests.</string>
 </resources>

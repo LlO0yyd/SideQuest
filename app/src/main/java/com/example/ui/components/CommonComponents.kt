@@ -2,7 +2,9 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -69,7 +71,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,9 +100,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.model.QuestPriority
 import com.example.data.model.SideQuestEvent
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
+import com.example.ui.theme.MatteGold
+import com.example.ui.theme.SideQuestLevelUpTextStyle
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.contrastContentColorFor
 import kotlinx.coroutines.launch
@@ -116,7 +118,7 @@ fun SidebarToggleIcon(
 ) {
     Canvas(modifier = modifier) {
         val strokeWidth = size.minDimension * 0.085f
-        val r = CornerRadius(size.minDimension * 0.2f, size.minDimension * 0.2f)
+        val r = CornerRadius(size.minDimension * 0.14f, size.minDimension * 0.14f)
         drawRoundRect(
             color = tint,
             topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
@@ -131,7 +133,6 @@ fun SidebarToggleIcon(
             end = Offset(dividerX, size.height - strokeWidth),
             strokeWidth = strokeWidth
         )
-        // Subtle indicator bar inside sidebar rail
         drawLine(
             color = tint,
             start = Offset(size.width * 0.2f, size.height * 0.36f),
@@ -154,7 +155,7 @@ fun SideQuestTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(ext.glassSurface)
     ) {
         Row(
             modifier = Modifier
@@ -192,12 +193,12 @@ fun SideQuestTopBar(
             }
             if (globalLevel != null) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SideQuestRadius.badge),
                     color = ext.goldContainer,
-                    border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.6f))
+                    border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.55f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -209,7 +210,10 @@ fun SideQuestTopBar(
                         )
                         Text(
                             text = "LVL $globalLevel",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
+                            ),
                             color = ext.goldBright,
                             maxLines = 1
                         )
@@ -224,7 +228,7 @@ fun SideQuestTopBar(
             }
         }
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            color = ext.glassBorderBottom,
             thickness = 1.dp
         )
     }
@@ -234,36 +238,45 @@ fun SideQuestTopBar(
 fun XpProgressBar(
     fraction: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 10.dp,
-    startColor: Color = MaterialTheme.colorScheme.primary,
-    endColor: Color = LocalSideQuestColors.current.goldBright,
+    height: Dp = 8.dp,
+    fillColor: Color = MaterialTheme.colorScheme.primary,
     progressDescription: String = "Experience progress",
     valueDescription: String? = null
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+    val animationsOn = LocalAnimationsEnabled.current
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f)
     val clamped = fraction.coerceIn(0f, 1f)
+    val animatedFraction by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = tween(
+            durationMillis = if (animationsOn) 850 else 0,
+            easing = FastOutSlowInEasing
+        ),
+        label = "xp_bar_fill"
+    )
     val percent = (clamped * 100).toInt()
     val announcedValue = valueDescription ?: "$percent percent"
+    val barShape = RoundedCornerShape(SideQuestRadius.badge)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(barShape)
             .background(trackColor)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f), barShape)
             .semantics(mergeDescendants = true) {
                 contentDescription = progressDescription
                 stateDescription = announcedValue
                 progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f)
             }
     ) {
-        if (clamped > 0f) {
+        if (animatedFraction > 0f) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(clamped)
+                    .fillMaxWidth(animatedFraction)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(SideQuestRadius.pill))
-                    .background(Brush.horizontalGradient(listOf(startColor, endColor)))
+                    .clip(RoundedCornerShape(SideQuestRadius.xs))
+                    .background(fillColor)
             )
         }
     }
@@ -273,19 +286,19 @@ fun XpProgressBar(
 fun PriorityBadge(priority: QuestPriority, showXp: Boolean = true) {
     val priorityColor = LocalSideQuestColors.current.priorityColor(priority)
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = priorityColor.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, priorityColor.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(SideQuestRadius.badge),
+        color = priorityColor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, priorityColor.copy(alpha = 0.42f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
+                    .size(5.dp)
+                    .clip(RoundedCornerShape(1.dp))
                     .background(priorityColor)
             )
             Text(
@@ -322,17 +335,17 @@ val CATEGORY_ICON_KEYS = listOf(
 )
 
 val CATEGORY_COLOR_SWATCHES = listOf(
-    "#168BFF",
-    "#E9A928",
-    "#E65C4F",
-    "#00C2D1",
-    "#2ECC71",
-    "#9B72FF",
-    "#FF7A45",
-    "#E84393"
+    "#C9A45C",
+    "#6B8FB8",
+    "#4EBA7D",
+    "#4BA3A8",
+    "#D98356",
+    "#8E7CC3",
+    "#D66B6B",
+    "#B86B8C"
 )
 
-fun parseHexColor(hex: String, fallback: Color = ElectricBlue): Color {
+fun parseHexColor(hex: String, fallback: Color = MatteGold): Color {
     return try {
         Color(android.graphics.Color.parseColor(hex))
     } catch (_: Exception) {
@@ -342,26 +355,27 @@ fun parseHexColor(hex: String, fallback: Color = ElectricBlue): Color {
 
 @Composable
 fun CategoryBadge(name: String, colorHex: String, iconKey: String) {
-    val color = parseHexColor(colorHex, MaterialTheme.colorScheme.primary)
+    val accentDot = parseHexColor(colorHex, MaterialTheme.colorScheme.primary)
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = color.copy(alpha = 0.14f)
+        shape = RoundedCornerShape(SideQuestRadius.badge),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = categoryIconFor(iconKey),
                 contentDescription = name,
-                tint = color,
+                tint = accentDot,
                 modifier = Modifier.size(13.dp)
             )
             Text(
                 text = name,
                 style = MaterialTheme.typography.labelSmall,
-                color = color,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -371,7 +385,7 @@ fun CategoryBadge(name: String, colorHex: String, iconKey: String) {
 
 /**
  * PRD Section 15: Two-second hold-to-delete destructive action button with visible progress bar,
- * automatic cancel on early release, and haptic feedback on completion.
+ * automatic cancel on early release, keyboard/ScreenReader confirmation fallback, and haptic feedback.
  */
 @Composable
 fun HoldToDeleteButton(
@@ -389,6 +403,7 @@ fun HoldToDeleteButton(
     var isHolding by remember { mutableStateOf(false) }
     var showAccessibleConfirm by remember { mutableStateOf(false) }
     val percent = (progress.value.coerceIn(0f, 1f) * 100).toInt()
+    val buttonShape = RoundedCornerShape(SideQuestRadius.control)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -399,13 +414,13 @@ fun HoldToDeleteButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(buttonShape)
                 .background(if (enabled) ext.dangerContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(
                     width = 1.dp,
                     color = if (enabled) ext.danger.copy(alpha = if (isHolding) 0.95f else 0.55f)
                     else MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = buttonShape
                 )
                 .focusable(enabled = enabled)
                 .onKeyEvent { keyEvent ->
@@ -502,6 +517,7 @@ fun HoldToDeleteButton(
         TextButton(
             onClick = { showAccessibleConfirm = true },
             enabled = enabled,
+            shape = RoundedCornerShape(SideQuestRadius.badge),
             modifier = Modifier.testTag("${testTag}_accessible_alt")
         ) {
             Text(
@@ -537,32 +553,32 @@ fun EmptyStateCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    val ext = LocalSideQuestColors.current
+    SideQuestGlassCard(
+        shape = RoundedCornerShape(SideQuestRadius.card),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+            Surface(
+                shape = RoundedCornerShape(SideQuestRadius.control),
+                color = ext.functionalBlueContainer,
+                border = BorderStroke(1.dp, ext.functionalBlueBright.copy(alpha = 0.45f)),
+                modifier = Modifier.size(48.dp)
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = ext.functionalBlueBright,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
             Text(
                 text = title,
@@ -576,7 +592,13 @@ fun EmptyStateCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(4.dp))
-                Button(onClick = onAction) {
+                val ctaInteraction = remember { MutableInteractionSource() }
+                Button(
+                    onClick = onAction,
+                    interactionSource = ctaInteraction,
+                    shape = RoundedCornerShape(SideQuestRadius.control),
+                    modifier = Modifier.sideQuestPressScale(ctaInteraction)
+                ) {
                     Text(actionLabel)
                 }
             }
@@ -610,7 +632,7 @@ fun EventCelebrationOverlay(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(180)) + slideInVertically(spring(dampingRatio = 0.75f)) { -it / 2 } + scaleIn(initialScale = 0.92f),
+        enter = fadeIn(tween(180)) + slideInVertically(spring(dampingRatio = 0.75f)) { -it / 2 } + scaleIn(initialScale = 0.94f),
         exit = fadeOut(tween(180)) + slideOutVertically { -it / 2 },
         modifier = modifier
             .fillMaxWidth()
@@ -626,9 +648,10 @@ private fun EventBannerContent(
     ext: com.example.ui.theme.SideQuestExtendedColors,
     onDismiss: () -> Unit
 ) {
+    val isMilestone = event is SideQuestEvent.LevelUp || event is SideQuestEvent.AchievementUnlocked
     val (bg, border, icon, title, subtitle) = when (event) {
         is SideQuestEvent.XpEarned -> BannerData(
-            ext.goldContainer, ext.goldBright, Icons.Rounded.TrendingUp,
+            ext.glassElevated, ext.goldBright, Icons.Rounded.TrendingUp,
             "+${event.amount} XP", event.taskTitle
         )
         is SideQuestEvent.XpDeducted -> BannerData(
@@ -636,7 +659,7 @@ private fun EventBannerContent(
             "${event.amount} XP", event.reason
         )
         is SideQuestEvent.LevelUp -> BannerData(
-            ext.goldContainer, ext.goldBright, Icons.Rounded.WorkspacePremium,
+            ext.glassElevated, ext.goldBright, Icons.Rounded.WorkspacePremium,
             "${event.scopeLabel} Level ${event.newLevel}!", "New milestone reached"
         )
         is SideQuestEvent.LevelDown -> BannerData(
@@ -644,12 +667,12 @@ private fun EventBannerContent(
             "${event.scopeLabel} Level ${event.newLevel}", "Level adjusted after XP loss"
         )
         is SideQuestEvent.AchievementUnlocked -> BannerData(
-            ext.goldContainer, ext.goldBright, Icons.Rounded.AutoAwesome,
+            ext.glassElevated, ext.goldBright, Icons.Rounded.AutoAwesome,
             "Achievement: ${event.title}",
             event.rewardTitle?.let { "Title unlocked: $it" } ?: "View on Achievements page"
         )
         is SideQuestEvent.InfoMessage -> BannerData(
-            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer,
+            ext.glassElevated, ext.functionalBlueBright,
             Icons.Rounded.AutoAwesome, "SideQuest", event.message
         )
         is SideQuestEvent.ErrorMessage -> BannerData(
@@ -659,37 +682,48 @@ private fun EventBannerContent(
     }
 
     val liveMode = if (event is SideQuestEvent.ErrorMessage) LiveRegionMode.Assertive else LiveRegionMode.Polite
+    val bannerShape = RoundedCornerShape(SideQuestRadius.panel)
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = bannerShape,
         color = bg,
-        border = BorderStroke(1.dp, border.copy(alpha = 0.75f)),
-        shadowElevation = 6.dp,
+        border = glassBorderStroke(accentTint = border),
+        shadowElevation = 10.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(bannerShape)
+            .then(
+                if (isMilestone) Modifier.oneShotGoldShimmer(event, ext.goldBright)
+                else Modifier
+            )
             .semantics { liveRegion = liveMode }
             .clickable(onClick = onDismiss)
             .testTag("event_celebration_banner")
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(border.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
+            Surface(
+                shape = RoundedCornerShape(SideQuestRadius.badge),
+                color = border.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, border.copy(alpha = 0.45f)),
+                modifier = Modifier.size(38.dp)
             ) {
-                Icon(icon, contentDescription = title, tint = border, modifier = Modifier.size(20.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = title, tint = border, modifier = Modifier.size(19.dp))
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = if (event is SideQuestEvent.LevelUp || event is SideQuestEvent.AchievementUnlocked)
-                        MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+                    style = when (event) {
+                        is SideQuestEvent.LevelUp -> SideQuestLevelUpTextStyle
+                        is SideQuestEvent.AchievementUnlocked -> MaterialTheme.typography.headlineMedium
+                        else -> MaterialTheme.typography.titleMedium
+                    },
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -733,6 +767,7 @@ fun ConfirmQuestActionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val confirmInteraction = remember { MutableInteractionSource() }
     SideQuestAlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -744,17 +779,24 @@ fun ConfirmQuestActionDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
+                interactionSource = confirmInteraction,
+                shape = RoundedCornerShape(SideQuestRadius.control),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = confirmContainerColor,
                     contentColor = confirmContentColor
                 ),
-                modifier = Modifier.testTag("confirm_dialog_button")
+                modifier = Modifier
+                    .sideQuestPressScale(confirmInteraction)
+                    .testTag("confirm_dialog_button")
             ) {
                 Text(confirmLabel)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(SideQuestRadius.control)
+            ) {
                 Text("Cancel")
             }
         }

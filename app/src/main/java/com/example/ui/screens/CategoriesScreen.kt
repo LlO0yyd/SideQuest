@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,6 +82,10 @@ import com.example.ui.components.SubmittingButtonContent
 import com.example.ui.components.XpProgressBar
 import com.example.ui.components.categoryIconFor
 import com.example.ui.components.parseHexColor
+import com.example.ui.components.sideQuestChipShape
+import com.example.ui.components.sideQuestFilterChipBorder
+import com.example.ui.components.sideQuestFilterChipColors
+import com.example.ui.components.sideQuestPressScale
 import com.example.ui.components.sideQuestTextFieldColors
 import com.example.ui.theme.contrastContentColorFor
 import com.example.ui.theme.LocalSideQuestColors
@@ -111,7 +115,7 @@ fun CategoriesScreen(
     val displayed = if (showArchived) archivedCats else activeCats
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = "Categories",
@@ -122,11 +126,16 @@ fun CategoriesScreen(
             )
         },
         floatingActionButton = {
+            val fabInteraction = remember { MutableInteractionSource() }
             FloatingActionButton(
                 onClick = { showCreate = true },
+                interactionSource = fabInteraction,
+                shape = RoundedCornerShape(SideQuestRadius.control),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("create_category_fab")
+                modifier = Modifier
+                    .sideQuestPressScale(fabInteraction)
+                    .testTag("create_category_fab")
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Create category")
             }
@@ -144,11 +153,17 @@ fun CategoriesScreen(
                     FilterChip(
                         selected = !showArchived,
                         onClick = { showArchived = false },
+                        shape = sideQuestChipShape(),
+                        colors = sideQuestFilterChipColors(),
+                        border = sideQuestFilterChipBorder(enabled = true, selected = !showArchived),
                         label = { Text("Active (${activeCats.size})") }
                     )
                     FilterChip(
                         selected = showArchived,
                         onClick = { showArchived = true },
+                        shape = sideQuestChipShape(),
+                        colors = sideQuestFilterChipColors(),
+                        border = sideQuestFilterChipBorder(enabled = true, selected = showArchived),
                         label = { Text("Archived (${archivedCats.size})") }
                     )
                 }
@@ -177,7 +192,7 @@ fun CategoriesScreen(
                             Surface(
                                 shape = RoundedCornerShape(SideQuestRadius.card),
                                 color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, catColor.copy(alpha = 0.35f)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -191,16 +206,21 @@ fun CategoriesScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(44.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(catColor.copy(alpha = 0.16f)),
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(SideQuestRadius.control))
+                                                .background(catColor.copy(alpha = 0.14f))
+                                                .border(
+                                                    1.dp,
+                                                    catColor.copy(alpha = 0.45f),
+                                                    RoundedCornerShape(SideQuestRadius.control)
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = categoryIconFor(cat.iconKey),
                                                 contentDescription = cat.name,
                                                 tint = catColor,
-                                                modifier = Modifier.size(22.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
@@ -222,8 +242,9 @@ fun CategoriesScreen(
                                             }
                                         }
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = catColor.copy(alpha = 0.16f)
+                                            shape = RoundedCornerShape(SideQuestRadius.badge),
+                                            color = catColor.copy(alpha = 0.14f),
+                                            border = BorderStroke(1.dp, catColor.copy(alpha = 0.40f))
                                         ) {
                                             Text(
                                                 text = "LVL ${prog.level}",
@@ -236,9 +257,8 @@ fun CategoriesScreen(
 
                                     XpProgressBar(
                                         fraction = prog.fraction,
-                                        height = 8.dp,
-                                        startColor = catColor,
-                                        endColor = ext.gold,
+                                        height = 6.dp,
+                                        fillColor = MaterialTheme.colorScheme.primary,
                                         progressDescription = "${cat.name} Level ${prog.level} progress",
                                         valueDescription = "${prog.xpIntoLevel} of ${prog.xpRequiredForNext} XP toward Level ${prog.level + 1}"
                                     )
@@ -248,13 +268,13 @@ fun CategoriesScreen(
                                     ) {
                                         Text(
                                             "${prog.totalXp} Total XP",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
                                             "${prog.xpIntoLevel} / ${prog.xpRequiredForNext} to Lv ${prog.level + 1}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = catColor
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                            color = ext.goldBright
                                         )
                                     }
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -447,7 +467,7 @@ private fun CategoryEditorDialog(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(SideQuestRadius.control))
                                 .semantics {
                                     contentDescription = if (selected) "$colorName color, selected" else "$colorName color"
                                 }
@@ -461,12 +481,12 @@ private fun CategoryEditorDialog(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(SideQuestRadius.badge))
                                     .background(c)
                                     .border(
                                         width = if (selected) 2.5.dp else 1.dp,
                                         color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                        shape = CircleShape
+                                        shape = RoundedCornerShape(SideQuestRadius.badge)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -494,6 +514,9 @@ private fun CategoryEditorDialog(
                         FilterChip(
                             selected = iconSelected,
                             onClick = { iconKey = key },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = iconSelected),
                             leadingIcon = {
                                 Icon(categoryIconFor(key), contentDescription = null, modifier = Modifier.size(16.dp))
                             },
@@ -525,6 +548,7 @@ private fun CategoryEditorDialog(
                     onSave(name, description, colorHex, iconKey)
                 },
                 enabled = !submitted,
+                shape = RoundedCornerShape(SideQuestRadius.control),
                 modifier = Modifier.testTag("save_category_button")
             ) {
                 SubmittingButtonContent(
@@ -541,7 +565,15 @@ private fun CategoryEditorDialog(
 }
 
 private fun categorySwatchName(hex: String): String = when (hex.uppercase()) {
-    "#168BFF" -> "Electric Blue"
+    "#C9A45C" -> "Matte Gold"
+    "#6B8FB8" -> "Steel Blue"
+    "#4EBA7D" -> "Sage Green"
+    "#4BA3A8" -> "Muted Teal"
+    "#D98356" -> "Copper Ember"
+    "#8E7CC3" -> "Dusk Violet"
+    "#D66B6B" -> "Muted Crimson"
+    "#B86B8C" -> "Dusty Rose"
+    "#168BFF" -> "Cobalt Blue"
     "#E9A928" -> "Quest Gold"
     "#E65C4F" -> "Crimson Ember"
     "#00C2D1" -> "Arcane Cyan"

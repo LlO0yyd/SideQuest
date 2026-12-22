@@ -1,12 +1,15 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +26,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Schedule
@@ -48,16 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
+import androidx.compose.ui.unit.sp
 import com.example.data.engine.DateHelper
 import com.example.data.engine.ProgressionEngine
 import com.example.data.model.Category
@@ -82,13 +79,18 @@ import com.example.ui.components.CategoryBadge
 import com.example.ui.components.ConfirmQuestActionDialog
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.PriorityBadge
+import com.example.ui.components.SideQuestGlassCard
+import com.example.ui.components.SideQuestHexCrest
 import com.example.ui.components.SideQuestTopBar
 import com.example.ui.components.XpProgressBar
-import com.example.ui.theme.EmblemBacking
+import com.example.ui.components.rememberAnimatedMetricInt
+import com.example.ui.components.sideQuestPressScale
+import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestMetricTextStyle
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.SideQuestSpacing
+import androidx.compose.ui.graphics.graphicsLayer
 
 /**
  * PRD Section 5 Dashboard:
@@ -96,7 +98,6 @@ import com.example.ui.theme.SideQuestSpacing
  * - Today's assigned, completed, remaining, XP earned, XP deducted, Net XP
  * - Incomplete tasks prominent, sorted by priority
  * - Completed tasks collapsible
- * - NO calendar, NO streak tracking, NO long-term graphs, NO separate fitness module
  */
 @Composable
 fun DashboardScreen(
@@ -154,7 +155,7 @@ fun DashboardScreen(
     var pendingConfirm by remember { mutableStateOf<TaskOccurrence?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = "Dashboard",
@@ -165,12 +166,16 @@ fun DashboardScreen(
             )
         },
         floatingActionButton = {
+            val fabInteraction = remember { MutableInteractionSource() }
             FloatingActionButton(
                 onClick = onOpenTasks,
+                interactionSource = fabInteraction,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.testTag("dashboard_add_quest_fab")
+                shape = RoundedCornerShape(SideQuestRadius.control),
+                modifier = Modifier
+                    .sideQuestPressScale(fabInteraction)
+                    .testTag("dashboard_add_quest_fab")
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Manage or add quests")
             }
@@ -192,102 +197,101 @@ fun DashboardScreen(
                 sectionOrder.forEach { section ->
                     when (section) {
                         DashboardSection.PROGRESSION -> item(key = "progression") {
-                            Surface(
+                            val animatedTotalXp = rememberAnimatedMetricInt(
+                                target = levelProgress.totalXp.toInt(),
+                                label = "dash_total_xp"
+                            )
+                            val animatedIntoLevel = rememberAnimatedMetricInt(
+                                target = levelProgress.xpIntoLevel.toInt(),
+                                label = "dash_xp_into_level"
+                            )
+                            SideQuestGlassCard(
                                 shape = RoundedCornerShape(SideQuestRadius.hero),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.36f)),
+                                elevated = true,
+                                accentBorder = ext.gold,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .drawBehind {
-                                            drawCircle(
-                                                brush = Brush.radialGradient(
-                                                    colors = listOf(
-                                                        ext.gold.copy(alpha = 0.08f),
-                                                        Color.Transparent
+                                        .padding(SideQuestSpacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(SideQuestRadius.badge),
+                                                color = ext.goldContainer,
+                                                border = BorderStroke(0.5.dp, ext.gold.copy(alpha = 0.45f))
+                                            ) {
+                                                Text(
+                                                    text = profile.selectedTitle.ifBlank { "Initiate" }.uppercase(),
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        letterSpacing = 0.8.sp
                                                     ),
-                                                    center = Offset(size.width * 0.88f, size.height * 0.25f),
-                                                    radius = size.width * 0.48f
+                                                    color = ext.goldBright,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                                 )
+                                            }
+                                            Text(
+                                                text = "Level ${levelProgress.level}",
+                                                style = MaterialTheme.typography.displayMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "$animatedTotalXp Total XP accumulated",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
-                                        .padding(SideQuestSpacing.xl - 2.dp)
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        Surface(
+                                            shape = RoundedCornerShape(SideQuestRadius.control),
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.55f)),
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                SideQuestHexCrest(
+                                                    modifier = Modifier.size(30.dp),
+                                                    strokeColor = ext.gold,
+                                                    coreColor = ext.goldBright,
+                                                    description = "SideQuest Crest"
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        XpProgressBar(
+                                            fraction = levelProgress.fraction,
+                                            height = 8.dp,
+                                            fillColor = MaterialTheme.colorScheme.primary,
+                                            progressDescription = "Global Level ${levelProgress.level} progress",
+                                            valueDescription = "${levelProgress.xpIntoLevel} of ${levelProgress.xpRequiredForNext} XP toward Level ${levelProgress.level + 1}, ${(levelProgress.fraction * 100).toInt()} percent"
+                                        )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(SideQuestRadius.xs),
-                                                    color = ext.goldContainer,
-                                                    border = BorderStroke(0.5.dp, ext.gold.copy(alpha = 0.45f))
-                                                ) {
-                                                    Text(
-                                                        text = profile.selectedTitle.ifBlank { "Initiate" }.uppercase(),
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = ext.goldBright,
-                                                        maxLines = 1,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                                    )
-                                                }
-                                                Text(
-                                                    text = "Level ${levelProgress.level}",
-                                                    style = MaterialTheme.typography.displayMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "${levelProgress.totalXp} Total XP accumulated",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(62.dp)
-                                                    .clip(CircleShape)
-                                                    .background(EmblemBacking)
-                                                    .border(2.dp, ext.gold.copy(alpha = 0.78f), CircleShape),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Image(
-                                                    painter = painterResource(id = R.drawable.img_avatar_crest),
-                                                    contentDescription = "SideQuest Crest",
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(CircleShape)
-                                                )
-                                            }
-                                        }
-
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            XpProgressBar(
-                                                fraction = levelProgress.fraction,
-                                                height = 12.dp,
-                                                progressDescription = "Global Level ${levelProgress.level} progress",
-                                                valueDescription = "${levelProgress.xpIntoLevel} of ${levelProgress.xpRequiredForNext} XP toward Level ${levelProgress.level + 1}, ${(levelProgress.fraction * 100).toInt()} percent"
+                                            Text(
+                                                text = "${(levelProgress.fraction * 100).toInt()}% to Level ${levelProgress.level + 1}",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text(
-                                                    text = "${(levelProgress.fraction * 100).toInt()}% to Level ${levelProgress.level + 1}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = "${levelProgress.xpIntoLevel} / ${levelProgress.xpRequiredForNext} XP",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = ext.goldBright
-                                                )
-                                            }
+                                            Text(
+                                                text = "$animatedIntoLevel / ${levelProgress.xpRequiredForNext} XP",
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                                color = ext.goldBright
+                                            )
                                         }
                                     }
                                 }
@@ -295,17 +299,19 @@ fun DashboardScreen(
                         }
 
                         DashboardSection.SUMMARY -> item(key = "summary") {
+                            val animatedNetXp = rememberAnimatedMetricInt(
+                                target = netXpToday.toInt(),
+                                label = "dash_net_xp"
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                // Left Panel: Daily Quest Ring
-                                Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                // Left Glass Panel: Daily Quest Ring (Electric Blue functional progress)
+                                SideQuestGlassCard(
+                                    shape = RoundedCornerShape(SideQuestRadius.card),
                                     modifier = Modifier
                                         .weight(1.08f)
                                         .fillMaxHeight()
@@ -315,8 +321,8 @@ fun DashboardScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Text(
-                                            text = "Today's Quests",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = "TODAY'S QUESTS",
+                                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Row(
@@ -328,23 +334,21 @@ fun DashboardScreen(
                                                 label = "${(completionFraction * 100).toInt()}%",
                                                 completedCount = completedToday.size,
                                                 totalCount = todayOccurrences.size,
-                                                ringColor = ext.success,
+                                                ringColor = ext.functionalBlueBright,
                                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                             )
                                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 CompactStatLine("Assigned", todayOccurrences.size.toString(), MaterialTheme.colorScheme.onSurface)
                                                 CompactStatLine("Done", completedToday.size.toString(), ext.success)
-                                                CompactStatLine("Left", incompleteToday.size.toString(), MaterialTheme.colorScheme.primary)
+                                                CompactStatLine("Left", incompleteToday.size.toString(), ext.functionalBlueBright)
                                             }
                                         }
                                     }
                                 }
 
-                                // Right Panel: Today's XP Ledger
-                                Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                // Right Glass Panel: Today's XP Ledger (Matte Gold RPG balance)
+                                SideQuestGlassCard(
+                                    shape = RoundedCornerShape(SideQuestRadius.card),
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
@@ -355,12 +359,12 @@ fun DashboardScreen(
                                     ) {
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
-                                                text = "Today's Net XP",
-                                                style = MaterialTheme.typography.labelMedium,
+                                                text = "TODAY'S NET XP",
+                                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Text(
-                                                text = if (netXpToday >= 0) "+$netXpToday" else "$netXpToday",
+                                                text = if (animatedNetXp >= 0) "+$animatedNetXp" else "$animatedNetXp",
                                                 style = SideQuestMetricTextStyle,
                                                 color = if (netXpToday >= 0) ext.goldBright else ext.danger,
                                                 maxLines = 1
@@ -395,14 +399,18 @@ fun DashboardScreen(
                                             color = MaterialTheme.colorScheme.onBackground
                                         )
                                         Surface(
-                                            shape = RoundedCornerShape(999.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer
+                                            shape = RoundedCornerShape(SideQuestRadius.badge),
+                                            color = ext.functionalBlueContainer,
+                                            border = BorderStroke(0.5.dp, ext.functionalBlueBright.copy(alpha = 0.45f))
                                         ) {
                                             Text(
                                                 text = incompleteToday.size.toString(),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = ext.onFunctionalBlueContainer,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
@@ -429,7 +437,7 @@ fun DashboardScreen(
                                         DashboardQuestCard(
                                             occurrence = occ,
                                             categoryName = cat?.name ?: "General",
-                                            categoryColorHex = cat?.colorHex ?: "#168BFF",
+                                            categoryColorHex = cat?.colorHex ?: "#C9A45C",
                                             categoryIconKey = cat?.iconKey ?: "star",
                                             onTapComplete = { pendingConfirm = occ }
                                         )
@@ -439,10 +447,14 @@ fun DashboardScreen(
                         }
 
                         DashboardSection.COMPLETED -> item(key = "completed") {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            val animationsOn = LocalAnimationsEnabled.current
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (completedExpanded) 180f else 0f,
+                                animationSpec = tween(durationMillis = if (animationsOn) 200 else 0),
+                                label = "completed_chevron"
+                            )
+                            SideQuestGlassCard(
+                                shape = RoundedCornerShape(SideQuestRadius.card),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -472,12 +484,13 @@ fun DashboardScreen(
                                             )
                                         }
                                         Icon(
-                                            imageVector = if (completedExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                            imageVector = Icons.Rounded.ExpandMore,
                                             contentDescription = if (completedExpanded) "Collapse completed" else "Expand completed",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
                                         )
                                     }
-                                    AnimatedVisibility(visible = completedExpanded) {
+                                    val renderCompletedList: @Composable () -> Unit = {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -485,7 +498,7 @@ fun DashboardScreen(
                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             HorizontalDivider(
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                                color = ext.glassBorderBottom,
                                                 modifier = Modifier.padding(bottom = 4.dp)
                                             )
                                             if (completedToday.isEmpty()) {
@@ -501,12 +514,19 @@ fun DashboardScreen(
                                                     CompletedQuestRow(
                                                         occurrence = occ,
                                                         categoryName = cat?.name ?: "General",
-                                                        categoryColorHex = cat?.colorHex ?: "#168BFF",
+                                                        categoryColorHex = cat?.colorHex ?: "#C9A45C",
                                                         categoryIconKey = cat?.iconKey ?: "star"
                                                     )
                                                 }
                                             }
                                         }
+                                    }
+                                    if (animationsOn) {
+                                        AnimatedVisibility(visible = completedExpanded) {
+                                            renderCompletedList()
+                                        }
+                                    } else if (completedExpanded) {
+                                        renderCompletedList()
                                     }
                                 }
                             }
@@ -544,10 +564,16 @@ private fun DailyCompletionRing(
     ringColor: Color,
     trackColor: Color
 ) {
+    val animationsOn = LocalAnimationsEnabled.current
     val clamped = fraction.coerceIn(0f, 1f)
+    val animatedClamped by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = if (animationsOn) 850 else 0, easing = FastOutSlowInEasing),
+        label = "daily_ring_arc"
+    )
     Box(
         modifier = Modifier
-            .size(62.dp)
+            .size(58.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = "Daily quest completion"
                 stateDescription = "$completedCount of $totalCount quests completed, $label"
@@ -556,7 +582,7 @@ private fun DailyCompletionRing(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = 6.dp.toPx()
+            val strokePx = 4.5.dp.toPx()
             val inset = strokePx / 2f
             val arcSize = Size(size.width - strokePx, size.height - strokePx)
             drawArc(
@@ -568,11 +594,11 @@ private fun DailyCompletionRing(
                 size = arcSize,
                 style = Stroke(width = strokePx, cap = StrokeCap.Round)
             )
-            if (clamped > 0f) {
+            if (animatedClamped > 0f) {
                 drawArc(
                     color = ringColor,
                     startAngle = -90f,
-                    sweepAngle = 360f * clamped,
+                    sweepAngle = 360f * animatedClamped,
                     useCenter = false,
                     topLeft = Offset(inset, inset),
                     size = arcSize,
@@ -582,7 +608,10 @@ private fun DailyCompletionRing(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
+            ),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.clearAndSetSemantics {}
         )
@@ -605,7 +634,10 @@ private fun CompactStatLine(label: String, value: String, valueColor: Color) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
+            ),
             color = valueColor,
             maxLines = 1
         )
@@ -623,13 +655,16 @@ private fun DashboardQuestCard(
     val prio = QuestPriority.fromRaw(occurrence.priority)
     val ext = LocalSideQuestColors.current
     val prioColor = ext.priorityColor(prio)
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        onClick = onTapComplete,
+        interactionSource = cardInteraction,
+        shape = RoundedCornerShape(SideQuestRadius.card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onTapComplete)
+            .sideQuestPressScale(cardInteraction)
             .testTag("dashboard_quest_${occurrence.id}")
     ) {
         Row(
@@ -637,19 +672,18 @@ private fun DashboardQuestCard(
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
         ) {
-            // Bold left priority accent stripe
             Box(
                 modifier = Modifier
-                    .width(4.dp)
+                    .width(2.5.dp)
                     .fillMaxHeight()
                     .background(prioColor)
             )
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier.size(48.dp),
@@ -657,18 +691,12 @@ private fun DashboardQuestCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(prioColor.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.RadioButtonUnchecked,
-                            contentDescription = "Complete quest",
-                            tint = prioColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(SideQuestRadius.badge))
+                            .border(1.5.dp, prioColor, RoundedCornerShape(SideQuestRadius.badge))
+                            .background(prioColor.copy(alpha = 0.08f))
+                            .semantics { contentDescription = "Complete quest" }
+                    )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(
@@ -685,13 +713,16 @@ private fun DashboardQuestCard(
                             modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SideQuestRadius.badge),
                             color = ext.goldContainer,
                             border = BorderStroke(0.5.dp, ext.gold.copy(alpha = 0.45f))
                         ) {
                             Text(
                                 text = "+${prio.xpReward}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = ext.goldBright,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
@@ -746,8 +777,9 @@ private fun CompletedQuestRow(
 ) {
     val ext = LocalSideQuestColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SideQuestRadius.badge),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -759,7 +791,7 @@ private fun CompletedQuestRow(
                 Icons.Outlined.CheckCircle,
                 contentDescription = "Completed",
                 tint = ext.success,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -773,7 +805,10 @@ private fun CompletedQuestRow(
             }
             Text(
                 text = "+${occurrence.awardedXp} XP",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                ),
                 color = ext.goldBright
             )
         }

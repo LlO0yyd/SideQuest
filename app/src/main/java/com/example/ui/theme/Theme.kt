@@ -1,6 +1,8 @@
 package com.example.ui.theme
 
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -10,21 +12,33 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.example.data.model.AccentKey
 import com.example.data.model.QuestPriority
 import com.example.data.model.ThemeMode
 
 data class SideQuestExtendedColors(
+    val isDark: Boolean,
     val gold: Color,
     val onGold: Color,
     val goldBright: Color,
     val goldContainer: Color,
+    val functionalBlue: Color,
+    val onFunctionalBlue: Color,
+    val functionalBlueBright: Color,
+    val functionalBlueContainer: Color,
+    val onFunctionalBlueContainer: Color,
+    val glassSurface: Color,
+    val glassElevated: Color,
+    val glassBorderTop: Color,
+    val glassBorderBottom: Color,
+    val ambientBlueGlow: Color,
+    val ambientGoldGlow: Color,
     val success: Color,
     val onSuccess: Color,
     val successContainer: Color,
@@ -52,35 +66,47 @@ data class SideQuestExtendedColors(
 }
 
 /**
- * Selects the higher-contrast foreground between [CharcoalBg] and [Color.White]
- * using WCAG relative luminance so dynamic button fills always remain legible.
+ * Selects the higher-contrast foreground between [ObsidianBg] and [Color.White]
+ * using WCAG relative luminance so dynamic button/badge fills always remain legible.
  */
 fun contrastContentColorFor(background: Color): Color {
     val bgLum = background.luminance()
-    val darkLum = CharcoalBg.luminance()
+    val darkLum = ObsidianBg.luminance()
     val whiteLum = 1f
     val darkRatio = (maxOf(bgLum, darkLum) + 0.05f) / (minOf(bgLum, darkLum) + 0.05f)
     val whiteRatio = (maxOf(bgLum, whiteLum) + 0.05f) / (minOf(bgLum, whiteLum) + 0.05f)
-    return if (darkRatio >= whiteRatio) CharcoalBg else Color.White
+    return if (darkRatio >= whiteRatio) ObsidianBg else Color.White
 }
 
 val LocalSideQuestColors = staticCompositionLocalOf {
     SideQuestExtendedColors(
-        gold = QuestGold,
-        onGold = CharcoalBg,
-        goldBright = QuestGoldBright,
-        goldContainer = QuestGoldContainer,
+        isDark = true,
+        gold = MatteGold,
+        onGold = ObsidianBg,
+        goldBright = MatteGoldBright,
+        goldContainer = MatteGoldContainer,
+        functionalBlue = ElectricBlueFill,
+        onFunctionalBlue = Color.White,
+        functionalBlueBright = ElectricBlueBright,
+        functionalBlueContainer = ElectricBlueContainer,
+        onFunctionalBlueContainer = ElectricBlueOnContainer,
+        glassSurface = ObsidianGlassBase,
+        glassElevated = ObsidianGlassElevated,
+        glassBorderTop = ObsidianGlassBorderTop,
+        glassBorderBottom = ObsidianGlassBorderBottom,
+        ambientBlueGlow = ObsidianAmbientBlueGlow,
+        ambientGoldGlow = ObsidianAmbientGoldGlow,
         success = SuccessGreen,
-        onSuccess = CharcoalBg,
+        onSuccess = ObsidianBg,
         successContainer = SuccessGreenContainer,
         danger = DangerRed,
-        onDanger = CharcoalBg,
+        onDanger = ObsidianBg,
         dangerFill = DangerRedSolid,
         onDangerFill = Color.White,
         dangerContainer = DangerRedContainer,
-        border = CharcoalBorder,
-        cardElevated = CharcoalSurfaceHigh,
-        inputSurface = CharcoalInputSurface,
+        border = ObsidianBorder,
+        cardElevated = ObsidianSurfaceHigh,
+        inputSurface = ObsidianInputSurface,
         priorityLow = PriorityLowColor,
         priorityMedium = PriorityMediumColor,
         priorityHigh = PriorityHighColor,
@@ -92,96 +118,77 @@ val LocalSideQuestColors = staticCompositionLocalOf {
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 
 val SideQuestShapes = Shapes(
+    extraSmall = RoundedCornerShape(SideQuestRadius.badge),
     small = RoundedCornerShape(SideQuestRadius.control),
-    medium = RoundedCornerShape(SideQuestRadius.input),
+    medium = RoundedCornerShape(SideQuestRadius.card),
     large = RoundedCornerShape(SideQuestRadius.panel),
     extraLarge = RoundedCornerShape(SideQuestRadius.hero)
 )
 
-private fun accentColor(accentKey: AccentKey, dark: Boolean): Color = when (accentKey) {
-    AccentKey.ELECTRIC_BLUE -> if (dark) ElectricBlue else ElectricBlueLight
-    AccentKey.QUEST_GOLD -> if (dark) QuestGold else QuestGoldLight
-    AccentKey.ARCANE_CYAN -> if (dark) ArcaneCyan else ArcaneCyanLight
-    AccentKey.CRIMSON_EMBER -> if (dark) CrimsonEmber else CrimsonEmberLight
-}
+private fun darkGlassMatteScheme(accent: AccentPaletteSpec): ColorScheme = darkColorScheme(
+    primary = accent.primary,
+    onPrimary = accent.onPrimary,
+    primaryContainer = accent.container,
+    onPrimaryContainer = accent.onContainer,
+    secondary = accent.primary,
+    onSecondary = accent.onPrimary,
+    secondaryContainer = accent.container,
+    onSecondaryContainer = accent.onContainer,
+    tertiary = accent.bright,
+    onTertiary = ObsidianBg,
+    background = ObsidianBg,
+    onBackground = OffWhitePrimary,
+    surface = ObsidianSurface,
+    onSurface = OffWhitePrimary,
+    surfaceVariant = ObsidianSurfaceHigh,
+    onSurfaceVariant = MutedSlateGray,
+    surfaceContainerLowest = ObsidianSurfaceLowest,
+    surfaceContainerLow = ObsidianSurface,
+    surfaceContainer = ObsidianSurfaceHigh,
+    surfaceContainerHigh = ObsidianSurfaceHighest,
+    surfaceContainerHighest = ObsidianSurfaceHighestContainer,
+    outline = ObsidianBorder,
+    outlineVariant = ObsidianBorder.copy(alpha = 0.78f),
+    error = DangerRed,
+    onError = ObsidianBg,
+    errorContainer = DangerRedContainer,
+    onErrorContainer = DangerRedOnContainer
+)
 
-private fun darkAccentOnContainer(accentKey: AccentKey): Color = when (accentKey) {
-    AccentKey.ELECTRIC_BLUE -> ElectricBlueSoft
-    AccentKey.QUEST_GOLD -> QuestGoldBright
-    AccentKey.ARCANE_CYAN -> ArcaneCyanSoft
-    AccentKey.CRIMSON_EMBER -> CrimsonEmberSoft
-}
-
-private fun darkScheme(accentKey: AccentKey): ColorScheme {
-    val primary = accentColor(accentKey, dark = true)
-    return darkColorScheme(
-        primary = primary,
-        onPrimary = CharcoalBg,
-        primaryContainer = primary.copy(alpha = 0.18f),
-        onPrimaryContainer = darkAccentOnContainer(accentKey),
-        secondary = QuestGold,
-        onSecondary = CharcoalBg,
-        secondaryContainer = QuestGoldContainer,
-        onSecondaryContainer = QuestGoldBright,
-        tertiary = ArcaneCyan,
-        onTertiary = CharcoalBg,
-        background = CharcoalBg,
-        onBackground = WarmIvory,
-        surface = CharcoalSurface,
-        onSurface = WarmIvory,
-        surfaceVariant = CharcoalSurfaceHigh,
-        onSurfaceVariant = MutedParchment,
-        surfaceContainerLowest = CharcoalSurfaceLowest,
-        surfaceContainerLow = CharcoalSurface,
-        surfaceContainer = CharcoalSurfaceHigh,
-        surfaceContainerHigh = CharcoalSurfaceHighest,
-        surfaceContainerHighest = CharcoalSurfaceHighestContainer,
-        outline = CharcoalBorder,
-        outlineVariant = CharcoalBorder.copy(alpha = 0.55f),
-        error = DangerRed,
-        onError = CharcoalBg,
-        errorContainer = DangerRedContainer,
-        onErrorContainer = DangerRedOnContainer
-    )
-}
-
-private fun lightScheme(accentKey: AccentKey): ColorScheme {
-    val primary = accentColor(accentKey, dark = false)
-    return lightColorScheme(
-        primary = primary,
-        onPrimary = Color.White,
-        primaryContainer = primary.copy(alpha = 0.14f),
-        onPrimaryContainer = primary,
-        secondary = QuestGoldLight,
-        onSecondary = Color.White,
-        secondaryContainer = QuestGoldContainerLight,
-        onSecondaryContainer = QuestGoldOnContainerLight,
-        tertiary = ArcaneCyanLight,
-        onTertiary = Color.White,
-        background = ParchmentLightBg,
-        onBackground = CharcoalInk,
-        surface = ParchmentLightSurface,
-        onSurface = CharcoalInk,
-        surfaceVariant = ParchmentLightSurfaceHigh,
-        onSurfaceVariant = MutedInk,
-        surfaceContainerLowest = ParchmentLightSurface,
-        surfaceContainerLow = ParchmentLightSurfaceLow,
-        surfaceContainer = ParchmentLightSurfaceHigh,
-        surfaceContainerHigh = ParchmentLightSurfaceContainerHigh,
-        surfaceContainerHighest = ParchmentLightSurfaceHighest,
-        outline = ParchmentLightBorder,
-        outlineVariant = ParchmentLightBorder.copy(alpha = 0.65f),
-        error = DangerRedLight,
-        onError = Color.White,
-        errorContainer = DangerRedContainerLight,
-        onErrorContainer = DangerRedOnContainerLight
-    )
-}
+private fun lightGlassMatteScheme(accent: AccentPaletteSpec): ColorScheme = lightColorScheme(
+    primary = accent.primary,
+    onPrimary = accent.onPrimary,
+    primaryContainer = accent.container,
+    onPrimaryContainer = accent.onContainer,
+    secondary = accent.primary,
+    onSecondary = accent.onPrimary,
+    secondaryContainer = accent.container,
+    onSecondaryContainer = accent.onContainer,
+    tertiary = accent.bright,
+    onTertiary = Color.White,
+    background = AlabasterBg,
+    onBackground = MatteInk,
+    surface = AlabasterSurface,
+    onSurface = MatteInk,
+    surfaceVariant = AlabasterSurfaceHigh,
+    onSurfaceVariant = MutedGraphite,
+    surfaceContainerLowest = AlabasterSurface,
+    surfaceContainerLow = AlabasterSurfaceLow,
+    surfaceContainer = AlabasterSurfaceHigh,
+    surfaceContainerHigh = AlabasterSurfaceContainerHigh,
+    surfaceContainerHighest = AlabasterSurfaceHighest,
+    outline = AlabasterBorder,
+    outlineVariant = AlabasterBorder.copy(alpha = 0.85f),
+    error = DangerRedLight,
+    onError = Color.White,
+    errorContainer = DangerRedContainerLight,
+    onErrorContainer = DangerRedOnContainerLight
+)
 
 @Composable
 fun SideQuestTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
-    accentKey: AccentKey = AccentKey.ELECTRIC_BLUE,
+    accentKey: AccentKey = AccentKey.QUEST_GOLD,
     animationsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -205,24 +212,55 @@ fun SideQuestTheme(
         }
     }
     val effectiveAnimations = animationsEnabled && systemAnimatorScale > 0f
+    val rawAccent = accentPaletteFor(accentKey.name, useDark)
+    val accentSpec = tween<Color>(durationMillis = if (effectiveAnimations) 240 else 0)
+    val animPrimary by animateColorAsState(rawAccent.primary, accentSpec, label = "accent_primary")
+    val animOnPrimary by animateColorAsState(rawAccent.onPrimary, accentSpec, label = "accent_on_primary")
+    val animBright by animateColorAsState(rawAccent.bright, accentSpec, label = "accent_bright")
+    val animContainer by animateColorAsState(rawAccent.container, accentSpec, label = "accent_container")
+    val animOnContainer by animateColorAsState(rawAccent.onContainer, accentSpec, label = "accent_on_container")
+    val animGlowPrimary by animateColorAsState(rawAccent.ambientPrimaryGlow, accentSpec, label = "accent_glow_1")
+    val animGlowSecondary by animateColorAsState(rawAccent.ambientSecondaryGlow, accentSpec, label = "accent_glow_2")
+
+    val accent = AccentPaletteSpec(
+        primary = animPrimary,
+        onPrimary = animOnPrimary,
+        bright = animBright,
+        container = animContainer,
+        onContainer = animOnContainer,
+        ambientPrimaryGlow = animGlowPrimary,
+        ambientSecondaryGlow = animGlowSecondary
+    )
 
     val extendedColors = if (useDark) {
         SideQuestExtendedColors(
-            gold = QuestGold,
-            onGold = CharcoalBg,
-            goldBright = QuestGoldBright,
-            goldContainer = QuestGoldContainer,
+            isDark = true,
+            gold = accent.primary,
+            onGold = accent.onPrimary,
+            goldBright = accent.bright,
+            goldContainer = accent.container,
+            functionalBlue = accent.primary,
+            onFunctionalBlue = accent.onPrimary,
+            functionalBlueBright = accent.bright,
+            functionalBlueContainer = accent.container,
+            onFunctionalBlueContainer = accent.onContainer,
+            glassSurface = ObsidianGlassBase,
+            glassElevated = ObsidianGlassElevated,
+            glassBorderTop = ObsidianGlassBorderTop,
+            glassBorderBottom = ObsidianGlassBorderBottom,
+            ambientBlueGlow = accent.ambientPrimaryGlow,
+            ambientGoldGlow = accent.ambientSecondaryGlow,
             success = SuccessGreen,
-            onSuccess = CharcoalBg,
+            onSuccess = ObsidianBg,
             successContainer = SuccessGreenContainer,
             danger = DangerRed,
-            onDanger = CharcoalBg,
+            onDanger = ObsidianBg,
             dangerFill = DangerRedSolid,
             onDangerFill = Color.White,
             dangerContainer = DangerRedContainer,
-            border = CharcoalBorder,
-            cardElevated = CharcoalSurfaceHigh,
-            inputSurface = CharcoalInputSurface,
+            border = ObsidianBorder,
+            cardElevated = ObsidianSurfaceHigh,
+            inputSurface = ObsidianInputSurface,
             priorityLow = PriorityLowColor,
             priorityMedium = PriorityMediumColor,
             priorityHigh = PriorityHighColor,
@@ -231,10 +269,22 @@ fun SideQuestTheme(
         )
     } else {
         SideQuestExtendedColors(
-            gold = QuestGoldLight,
-            onGold = Color.White,
-            goldBright = QuestGoldBrightLight,
-            goldContainer = QuestGoldContainerLight,
+            isDark = false,
+            gold = accent.primary,
+            onGold = accent.onPrimary,
+            goldBright = accent.bright,
+            goldContainer = accent.container,
+            functionalBlue = accent.primary,
+            onFunctionalBlue = accent.onPrimary,
+            functionalBlueBright = accent.bright,
+            functionalBlueContainer = accent.container,
+            onFunctionalBlueContainer = accent.onContainer,
+            glassSurface = AlabasterGlassBase,
+            glassElevated = AlabasterGlassElevated,
+            glassBorderTop = AlabasterGlassBorderTop,
+            glassBorderBottom = AlabasterGlassBorderBottom,
+            ambientBlueGlow = accent.ambientPrimaryGlow,
+            ambientGoldGlow = accent.ambientSecondaryGlow,
             success = SuccessGreenLight,
             onSuccess = Color.White,
             successContainer = SuccessGreenContainerLight,
@@ -243,9 +293,9 @@ fun SideQuestTheme(
             dangerFill = DangerRedLight,
             onDangerFill = Color.White,
             dangerContainer = DangerRedContainerLight,
-            border = ParchmentLightBorder,
-            cardElevated = ParchmentLightSurfaceHigh,
-            inputSurface = ParchmentLightInputSurface,
+            border = AlabasterBorder,
+            cardElevated = AlabasterSurfaceHigh,
+            inputSurface = AlabasterInputSurface,
             priorityLow = PriorityLowLightColor,
             priorityMedium = PriorityMediumLightColor,
             priorityHigh = PriorityHighLightColor,
@@ -254,7 +304,7 @@ fun SideQuestTheme(
         )
     }
 
-    val colorScheme = if (useDark) darkScheme(accentKey) else lightScheme(accentKey)
+    val colorScheme = if (useDark) darkGlassMatteScheme(accent) else lightGlassMatteScheme(accent)
 
     CompositionLocalProvider(
         LocalSideQuestColors provides extendedColors,

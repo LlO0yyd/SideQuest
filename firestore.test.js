@@ -120,12 +120,21 @@ test("User profile create, partial update, and cross-user isolation", async () =
     })
   );
 
-  // Valid partial update
+  // Valid partial update including curated accent keys
   await assertSucceeds(
     alice.collection("users").doc(ALICE_UID).update({
       displayName: "Alice Vanguard",
+      accentKey: "EMERALD_SAGE",
       globalXp: 150,
       globalLevel: 2,
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Invalid accent key denied
+  await assertFails(
+    alice.collection("users").doc(ALICE_UID).update({
+      accentKey: "INVALID_NEON",
       updatedAt: pastDate(),
     })
   );

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -299,11 +300,14 @@ fun SideQuestDatePickerField(
     }
 
     if (showPicker) {
+        val ext = LocalSideQuestColors.current
         val initialMillis = SideQuestFormValidation.isoDateToUtcMillis(value)
             ?: SideQuestFormValidation.isoDateToUtcMillis(fallbackDateKey)
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
+            shape = RoundedCornerShape(SideQuestRadius.hero),
+            colors = DatePickerDefaults.colors(containerColor = ext.glassElevated),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -323,6 +327,7 @@ fun SideQuestDatePickerField(
                 }
             }
         ) {
+            ApplyDialogWindowGlassBlur(blurRadiusPx = 28)
             DatePicker(state = pickerState)
         }
     }
@@ -339,10 +344,13 @@ fun SideQuestDatePickerDialog(
     onDateSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val ext = LocalSideQuestColors.current
     val initialMillis = SideQuestFormValidation.isoDateToUtcMillis(initialDateKey)
     val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(SideQuestRadius.hero),
+        colors = DatePickerDefaults.colors(containerColor = ext.glassElevated),
         confirmButton = {
             TextButton(
                 onClick = {
@@ -362,6 +370,7 @@ fun SideQuestDatePickerDialog(
             }
         }
     ) {
+        ApplyDialogWindowGlassBlur(blurRadiusPx = 28)
         DatePicker(state = pickerState)
     }
 }

@@ -5,9 +5,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +33,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -47,25 +47,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.engine.ProgressionEngine
 import com.example.data.model.AchievementProgress
 import com.example.data.model.Category
@@ -76,10 +74,13 @@ import com.example.ui.components.CategoryBadge
 import com.example.ui.components.SideQuestAlertDialog
 import com.example.ui.components.SideQuestFieldError
 import com.example.ui.components.SideQuestFormValidation
+import com.example.ui.components.SideQuestGlassCard
+import com.example.ui.components.SideQuestHexCrest
 import com.example.ui.components.SideQuestTopBar
 import com.example.ui.components.SubmittingButtonContent
 import com.example.ui.components.XpProgressBar
-import com.example.ui.components.parseHexColor
+import com.example.ui.components.rememberAnimatedMetricInt
+import com.example.ui.components.sideQuestPressScale
 import com.example.ui.components.sideQuestTextFieldColors
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.LocalSideQuestColors
@@ -115,7 +116,7 @@ fun ProfileScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = "Profile",
@@ -135,38 +136,32 @@ fun ProfileScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Hero Profile Card
+                // Hero Profile Dossier Card
                 item {
-                    Surface(
+                    SideQuestGlassCard(
                         shape = RoundedCornerShape(SideQuestRadius.hero),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.36f)),
+                        elevated = true,
+                        accentBorder = ext.gold,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .drawBehind {
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            listOf(ext.gold.copy(alpha = 0.07f), Color.Transparent),
-                                            center = Offset(size.width * 0.5f, size.height * 0.2f),
-                                            radius = size.width * 0.5f
-                                        )
-                                    )
-                                }
                                 .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.BottomEnd,
-                                modifier = Modifier.clickable {
-                                    photoPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
-                                }
+                                modifier = Modifier
+                                    .semantics { role = Role.Button }
+                                    .clickable {
+                                        photoPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    }
                             ) {
+                                val avatarShape = RoundedCornerShape(SideQuestRadius.hero)
                                 val hasCustomPhoto = profile.photoUrl.startsWith("content://") || profile.photoUrl.startsWith("http")
                                 if (hasCustomPhoto) {
                                     AsyncImage(
@@ -174,40 +169,39 @@ fun ProfileScreen(
                                         contentDescription = "Profile picture",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(96.dp)
-                                            .clip(CircleShape)
-                                            .border(2.5.dp, ext.gold, CircleShape)
+                                            .size(84.dp)
+                                            .clip(avatarShape)
+                                            .border(1.5.dp, ext.gold, avatarShape)
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(96.dp)
-                                            .clip(CircleShape)
-                                            .border(2.5.dp, ext.gold, CircleShape)
-                                            .padding(4.dp)
-                                            .clip(CircleShape),
-                                        contentAlignment = Alignment.Center
+                                    Surface(
+                                        shape = avatarShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(1.5.dp, ext.gold.copy(alpha = 0.7f)),
+                                        modifier = Modifier.size(84.dp)
                                     ) {
-                                        Image(
-                                            painter = painterResource(id = R.drawable.img_avatar_crest),
-                                            contentDescription = "SideQuest traveler crest",
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
+                                        Box(contentAlignment = Alignment.Center) {
+                                            SideQuestHexCrest(
+                                                modifier = Modifier.size(46.dp),
+                                                strokeColor = ext.gold,
+                                                coreColor = ext.goldBright,
+                                                description = "SideQuest traveler crest"
+                                            )
+                                        }
                                     }
                                 }
                                 Surface(
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(SideQuestRadius.badge),
                                     color = MaterialTheme.colorScheme.primary,
-                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-                                    modifier = Modifier.size(32.dp)
+                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                                    modifier = Modifier.size(28.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             Icons.Outlined.CameraAlt,
                                             contentDescription = "Change avatar",
                                             tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                     }
                                 }
@@ -219,15 +213,15 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SideQuestRadius.badge),
                                 color = ext.goldContainer,
-                                border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.55f))
+                                border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.5f))
                             ) {
                                 Text(
-                                    text = profile.selectedTitle.ifBlank { "Initiate" },
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = profile.selectedTitle.ifBlank { "Initiate" }.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
                                     color = ext.goldBright,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                             if (profile.bio.isNotBlank()) {
@@ -237,7 +231,13 @@ fun ProfileScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Button(onClick = { showEditDialog = true }) {
+                            val editBtnInteraction = remember { MutableInteractionSource() }
+                            OutlinedButton(
+                                onClick = { showEditDialog = true },
+                                interactionSource = editBtnInteraction,
+                                shape = RoundedCornerShape(SideQuestRadius.control),
+                                modifier = Modifier.sideQuestPressScale(editBtnInteraction)
+                            ) {
                                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.size(6.dp))
                                 Text("Edit Profile")
@@ -246,39 +246,42 @@ fun ProfileScreen(
                     }
                 }
 
-                // Lifetime Stats 2x2 Grid (never crowds narrow phones)
+                // Lifetime Stats 2x2 Grid
                 item {
+                    val animLevel = rememberAnimatedMetricInt(globalProg.level.toInt(), "prof_lvl")
+                    val animXp = rememberAnimatedMetricInt(globalProg.totalXp.toInt(), "prof_xp")
+                    val animCompleted = rememberAnimatedMetricInt(totalCompleted, "prof_comp")
+                    val animAch = rememberAnimatedMetricInt(unlockedAchievements.size, "prof_ach")
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ProfileStatTile("Global Level", "${globalProg.level}", ext.goldBright, Modifier.weight(1f))
-                            ProfileStatTile("Total XP", "${globalProg.totalXp}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                            ProfileStatTile("Global Level", "$animLevel", ext.goldBright, Modifier.weight(1f))
+                            ProfileStatTile("Total XP", "$animXp", MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ProfileStatTile("Quests Completed", "$totalCompleted", ext.success, Modifier.weight(1f))
-                            ProfileStatTile("Achievements", "${unlockedAchievements.size}", ext.gold, Modifier.weight(1f))
+                            ProfileStatTile("Quests Completed", "$animCompleted", ext.success, Modifier.weight(1f))
+                            ProfileStatTile("Achievements", "$animAch", ext.gold, Modifier.weight(1f))
                         }
                     }
                 }
 
                 // Global Progression Bar
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    SideQuestGlassCard(
+                        shape = RoundedCornerShape(SideQuestRadius.card),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Global Progression", style = MaterialTheme.typography.titleMedium)
                             XpProgressBar(
                                 fraction = globalProg.fraction,
-                                height = 10.dp,
+                                height = 8.dp,
+                                fillColor = MaterialTheme.colorScheme.primary,
                                 progressDescription = "Global Level ${globalProg.level} progress",
                                 valueDescription = "${globalProg.xpIntoLevel} of ${globalProg.xpRequiredForNext} XP toward Level ${globalProg.level + 1}"
                             )
                             Text(
                                 "${globalProg.xpIntoLevel} / ${globalProg.xpRequiredForNext} XP to Level ${globalProg.level + 1}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -296,14 +299,13 @@ fun ProfileScreen(
                 categories.forEach { cat ->
                     val cp = ProgressionEngine.xpProgressWithinLevel(cat.categoryXp)
                     item(key = "prof_cat_${cat.id}") {
-                        val cColor = parseHexColor(cat.colorHex, MaterialTheme.colorScheme.primary)
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SideQuestRadius.card),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -312,15 +314,14 @@ fun ProfileScreen(
                                     CategoryBadge(cat.name, cat.colorHex, cat.iconKey)
                                     Text(
                                         "Level ${cp.level} · ${cp.totalXp} XP",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = cColor
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                        color = ext.goldBright
                                     )
                                 }
                                 XpProgressBar(
                                     fraction = cp.fraction,
                                     height = 6.dp,
-                                    startColor = cColor,
-                                    endColor = ext.gold,
+                                    fillColor = MaterialTheme.colorScheme.primary,
                                     progressDescription = "${cat.name} Level ${cp.level} progress",
                                     valueDescription = "${cp.xpIntoLevel} of ${cp.xpRequiredForNext} XP toward Level ${cp.level + 1}"
                                 )
@@ -379,6 +380,7 @@ fun ProfileScreen(
                             else Text("${displayName.length}/50 characters", style = MaterialTheme.typography.bodySmall)
                         },
                         singleLine = true,
+                        shape = RoundedCornerShape(SideQuestRadius.input),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -402,6 +404,7 @@ fun ProfileScreen(
                             else Text("Letters, numbers, _, ., or - (${username.length}/30)", style = MaterialTheme.typography.bodySmall)
                         },
                         singleLine = true,
+                        shape = RoundedCornerShape(SideQuestRadius.input),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Ascii,
                             imeAction = ImeAction.Next
@@ -421,6 +424,7 @@ fun ProfileScreen(
                         supportingText = { Text("${bio.length}/240 characters", style = MaterialTheme.typography.bodySmall) },
                         minLines = 2,
                         maxLines = 4,
+                        shape = RoundedCornerShape(SideQuestRadius.input),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Done
@@ -457,7 +461,8 @@ fun ProfileScreen(
                             "Profile saved."
                         )
                     },
-                    enabled = !submitted
+                    enabled = !submitted,
+                    shape = RoundedCornerShape(SideQuestRadius.control)
                 ) {
                     SubmittingButtonContent(
                         isSubmitting = submitted,
@@ -467,18 +472,20 @@ fun ProfileScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false }, enabled = !submitted) { Text("Cancel") }
+                TextButton(
+                    onClick = { showEditDialog = false },
+                    enabled = !submitted,
+                    shape = RoundedCornerShape(SideQuestRadius.control)
+                ) { Text("Cancel") }
             }
         )
     }
 }
 
 @Composable
-private fun ProfileStatTile(label: String, value: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    Surface(
+private fun ProfileStatTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    SideQuestGlassCard(
         shape = RoundedCornerShape(SideQuestRadius.card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

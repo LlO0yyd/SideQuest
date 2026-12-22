@@ -1,6 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,25 +13,33 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.SideQuestSpacing
 
 /**
- * Shared accessible segmented tab control preserving WCAG AA contrast,
- * Role.Tab + selectableGroup semantics, and 48.dp minimum touch targets.
+ * Shared accessible segmented tab control on a translucent glass track,
+ * using restrained Electric Blue for active functional selection, Role.Tab semantics,
+ * and 48.dp touch targets.
  */
 @Composable
 fun <T> SideQuestSegmentedControl(
@@ -38,10 +49,15 @@ fun <T> SideQuestSegmentedControl(
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = LocalSideQuestColors.current
+    val animationsOn = LocalAnimationsEnabled.current
+
     Surface(
-        shape = RoundedCornerShape(SideQuestRadius.input),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(SideQuestRadius.control),
+        color = ext.glassSurface,
+        border = glassBorderStroke(),
+        shadowElevation = 2.dp,
+        tonalElevation = 0.dp,
         modifier = modifier
     ) {
         Row(
@@ -52,9 +68,22 @@ fun <T> SideQuestSegmentedControl(
         ) {
             items.forEach { item ->
                 val selected = item == selectedItem
+                val targetBg = if (selected) ext.functionalBlue else Color.Transparent
+                val targetFg = if (selected) ext.onFunctionalBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                val bgColor by animateColorAsState(
+                    targetValue = targetBg,
+                    animationSpec = tween(durationMillis = if (animationsOn) 180 else 0),
+                    label = "seg_bg"
+                )
+                val fgColor by animateColorAsState(
+                    targetValue = targetFg,
+                    animationSpec = tween(durationMillis = if (animationsOn) 180 else 0),
+                    label = "seg_fg"
+                )
+
                 Surface(
-                    shape = RoundedCornerShape(SideQuestRadius.badge),
-                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    shape = RoundedCornerShape(SideQuestRadius.pill),
+                    color = bgColor,
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -70,8 +99,10 @@ fun <T> SideQuestSegmentedControl(
                     ) {
                         Text(
                             text = labelProvider(item),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = fgColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -82,9 +113,40 @@ fun <T> SideQuestSegmentedControl(
     }
 }
 
+/** Refined 8.dp geometric chip shape matching floating glass controls. */
+fun sideQuestChipShape(): Shape = RoundedCornerShape(SideQuestRadius.pill)
+
+/** Restrained Electric Blue functional FilterChip colors for both Dark and Light modes. */
+@Composable
+fun sideQuestFilterChipColors(): SelectableChipColors {
+    val ext = LocalSideQuestColors.current
+    return FilterChipDefaults.filterChipColors(
+        containerColor = ext.glassSurface,
+        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContainerColor = ext.functionalBlueContainer,
+        selectedLabelColor = ext.onFunctionalBlueContainer,
+        selectedLeadingIconColor = ext.onFunctionalBlueContainer,
+        selectedTrailingIconColor = ext.onFunctionalBlueContainer
+    )
+}
+
+@Composable
+fun sideQuestFilterChipBorder(enabled: Boolean, selected: Boolean): BorderStroke {
+    val ext = LocalSideQuestColors.current
+    return BorderStroke(
+        width = 1.dp,
+        color = when {
+            !enabled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            selected -> ext.functionalBlueBright.copy(alpha = 0.72f)
+            else -> MaterialTheme.colorScheme.outlineVariant
+        }
+    )
+}
+
 /**
- * Standardized text field colors using the dedicated input surface token
- * (#1D2027 dark / #F3EFE6 light) with subtle border hierarchy.
+ * Standardized solid opaque text field colors with restrained Electric Blue focus indicator
+ * so form entry remains razor-sharp and WCAG AA compliant inside frosted glass dialogs.
  */
 @Composable
 fun sideQuestTextFieldColors(): TextFieldColors {
@@ -93,21 +155,22 @@ fun sideQuestTextFieldColors(): TextFieldColors {
         focusedContainerColor = ext.inputSurface,
         unfocusedContainerColor = ext.inputSurface,
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        focusedBorderColor = ext.functionalBlueBright,
         unfocusedBorderColor = ext.border,
         errorBorderColor = ext.danger,
         focusedTextColor = MaterialTheme.colorScheme.onSurface,
         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-        focusedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        focusedLabelColor = ext.functionalBlueBright,
         unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
         unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-        cursorColor = MaterialTheme.colorScheme.primary
+        cursorColor = ext.functionalBlueBright
     )
 }
 
 /**
- * Standardized modal dialog styling aligned with SideQuest surface and radius tokens.
+ * Frosted glass modal dialog with 14dp panel corners, vertical specular hairline border,
+ * and native Android 12+ backdrop window blur where supported.
  */
 @Composable
 fun SideQuestAlertDialog(
@@ -117,14 +180,22 @@ fun SideQuestAlertDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null
 ) {
+    val ext = LocalSideQuestColors.current
+    val shape = RoundedCornerShape(SideQuestRadius.hero)
+    val borderBrush = Brush.verticalGradient(listOf(ext.glassBorderTop, ext.glassBorderBottom))
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(SideQuestRadius.hero),
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = shape,
+        containerColor = ext.glassElevated,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         tonalElevation = 0.dp,
-        title = title,
+        modifier = Modifier.border(1.dp, borderBrush, shape),
+        title = {
+            ApplyDialogWindowGlassBlur(blurRadiusPx = 28)
+            title()
+        },
         text = text,
         confirmButton = confirmButton,
         dismissButton = dismissButton

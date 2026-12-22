@@ -1,10 +1,17 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +55,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -97,11 +106,17 @@ import com.example.ui.components.SideQuestDatePickerDialog
 import com.example.ui.components.SideQuestDatePickerField
 import com.example.ui.components.SideQuestFieldError
 import com.example.ui.components.SideQuestFormValidation
+import com.example.ui.components.SideQuestGlassCard
 import com.example.ui.components.SideQuestSegmentedControl
 import com.example.ui.components.SideQuestTimePickerField
 import com.example.ui.components.SideQuestTopBar
 import com.example.ui.components.SubmittingButtonContent
+import com.example.ui.components.sideQuestChipShape
+import com.example.ui.components.sideQuestFilterChipBorder
+import com.example.ui.components.sideQuestFilterChipColors
+import com.example.ui.components.sideQuestPressScale
 import com.example.ui.components.sideQuestTextFieldColors
+import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.SideQuestSpacing
@@ -150,6 +165,7 @@ fun TasksScreen(
     isBusy: Boolean = false
 ) {
     val ext = LocalSideQuestColors.current
+    val animationsOn = LocalAnimationsEnabled.current
     val activeCategories = remember(categories) { categories.filter { !it.archived } }
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
     val taskMap = remember(tasks) { tasks.associateBy { it.id } }
@@ -200,7 +216,7 @@ fun TasksScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = "Tasks",
@@ -211,11 +227,16 @@ fun TasksScreen(
             )
         },
         floatingActionButton = {
+            val fabInteraction = remember { MutableInteractionSource() }
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
+                interactionSource = fabInteraction,
+                shape = RoundedCornerShape(SideQuestRadius.control),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("create_task_fab")
+                modifier = Modifier
+                    .sideQuestPressScale(fabInteraction)
+                    .testTag("create_task_fab")
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Create quest")
             }
@@ -247,22 +268,24 @@ fun TasksScreen(
                             onItemSelected = { dateFilter = it },
                             modifier = Modifier.weight(1f)
                         )
+                        val filterInteraction = remember { MutableInteractionSource() }
+                        val filterActive = filtersExpanded || activeFilterCount > 0
                         Surface(
-                            shape = RoundedCornerShape(SideQuestRadius.input),
-                            color = if (filtersExpanded || activeFilterCount > 0) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surface,
+                            onClick = { filtersExpanded = !filtersExpanded },
+                            interactionSource = filterInteraction,
+                            shape = RoundedCornerShape(SideQuestRadius.control),
+                            color = if (filterActive) ext.functionalBlueContainer else ext.glassSurface,
                             border = BorderStroke(
                                 1.dp,
-                                if (filtersExpanded || activeFilterCount > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                else MaterialTheme.colorScheme.outlineVariant
+                                if (filterActive) ext.functionalBlueBright.copy(alpha = 0.65f) else ext.glassBorderTop
                             ),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
+                                .sideQuestPressScale(filterInteraction)
                                 .semantics {
                                     role = Role.Button
                                     stateDescription = if (filtersExpanded) "Expanded" else "Collapsed"
                                 }
-                                .clickable { filtersExpanded = !filtersExpanded }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -272,25 +295,28 @@ fun TasksScreen(
                                 Icon(
                                     Icons.Outlined.Tune,
                                     contentDescription = "Toggle filters",
-                                    tint = if (filtersExpanded || activeFilterCount > 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                    tint = if (filterActive) ext.onFunctionalBlueContainer
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = if (activeFilterCount > 0) "Filters ($activeFilterCount)" else "Filters",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (filtersExpanded || activeFilterCount > 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = if (filterActive) ext.onFunctionalBlueContainer
                                     else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                     }
 
-                    AnimatedVisibility(visible = filtersExpanded) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    AnimatedVisibility(
+                        visible = filtersExpanded,
+                        enter = if (animationsOn) expandVertically() + fadeIn() else EnterTransition.None,
+                        exit = if (animationsOn) shrinkVertically() + fadeOut() else ExitTransition.None
+                    ) {
+                        SideQuestGlassCard(
+                            shape = RoundedCornerShape(SideQuestRadius.card),
+                            elevated = true,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -319,16 +345,24 @@ fun TasksScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     TaskSortMode.entries.forEach { sm ->
+                                        val selected = sortMode == sm
                                         FilterChip(
-                                            selected = sortMode == sm,
+                                            selected = selected,
                                             onClick = { sortMode = sm },
+                                            shape = sideQuestChipShape(),
+                                            colors = sideQuestFilterChipColors(),
+                                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                             label = { Text("Sort: ${sm.label}") }
                                         )
                                     }
                                     listOf(OccurrenceStatus.PENDING, OccurrenceStatus.COMPLETED, OccurrenceStatus.MISSED).forEach { st ->
+                                        val selected = selectedStatus == st
                                         FilterChip(
-                                            selected = selectedStatus == st,
-                                            onClick = { selectedStatus = if (selectedStatus == st) null else st },
+                                            selected = selected,
+                                            onClick = { selectedStatus = if (selected) null else st },
+                                            shape = sideQuestChipShape(),
+                                            colors = sideQuestFilterChipColors(),
+                                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                             label = { Text(st.name.lowercase().replaceFirstChar { it.uppercase() }) }
                                         )
                                     }
@@ -338,9 +372,13 @@ fun TasksScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     QuestPriority.entries.forEach { p ->
+                                        val selected = selectedPriority == p
                                         FilterChip(
-                                            selected = selectedPriority == p,
-                                            onClick = { selectedPriority = if (selectedPriority == p) null else p },
+                                            selected = selected,
+                                            onClick = { selectedPriority = if (selected) null else p },
+                                            shape = sideQuestChipShape(),
+                                            colors = sideQuestFilterChipColors(),
+                                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                             label = { Text(p.displayName) }
                                         )
                                     }
@@ -350,15 +388,23 @@ fun TasksScreen(
                                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
+                                        val allSelected = selectedCategoryId == null
                                         FilterChip(
-                                            selected = selectedCategoryId == null,
+                                            selected = allSelected,
                                             onClick = { selectedCategoryId = null },
+                                            shape = sideQuestChipShape(),
+                                            colors = sideQuestFilterChipColors(),
+                                            border = sideQuestFilterChipBorder(enabled = true, selected = allSelected),
                                             label = { Text("All Categories") }
                                         )
                                         categories.forEach { cat ->
+                                            val selected = selectedCategoryId == cat.id
                                             FilterChip(
-                                                selected = selectedCategoryId == cat.id,
-                                                onClick = { selectedCategoryId = if (selectedCategoryId == cat.id) null else cat.id },
+                                                selected = selected,
+                                                onClick = { selectedCategoryId = if (selected) null else cat.id },
+                                                shape = sideQuestChipShape(),
+                                                colors = sideQuestFilterChipColors(),
+                                                border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                                 label = { Text(cat.name) }
                                             )
                                         }
@@ -391,7 +437,7 @@ fun TasksScreen(
                             TaskOccurrenceCard(
                                 occurrence = occ,
                                 categoryName = cat?.name ?: "General",
-                                categoryColorHex = cat?.colorHex ?: "#168BFF",
+                                categoryColorHex = cat?.colorHex ?: "#C9A45C",
                                 categoryIconKey = cat?.iconKey ?: "star",
                                 paused = parentTask?.recurrencePaused == true,
                                 onView = { detailOcc = occ },
@@ -534,19 +580,22 @@ private fun TaskOccurrenceCard(
     val status = OccurrenceStatus.fromRaw(occurrence.status)
     val prioColor = ext.priorityColor(prio)
     val (statusContainerColor, statusContentColor) = when (status) {
-        OccurrenceStatus.PENDING -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        OccurrenceStatus.PENDING -> ext.functionalBlueContainer to ext.onFunctionalBlueContainer
         OccurrenceStatus.COMPLETED -> ext.successContainer to ext.success
         OccurrenceStatus.MISSED -> ext.dangerContainer to ext.danger
         OccurrenceStatus.DELETED -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
+        onClick = onView,
+        interactionSource = cardInteraction,
         shape = RoundedCornerShape(SideQuestRadius.card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onView)
+            .sideQuestPressScale(cardInteraction)
     ) {
         Row(
             modifier = Modifier
@@ -555,7 +604,7 @@ private fun TaskOccurrenceCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(4.dp)
+                    .width(2.5.dp)
                     .fillMaxHeight()
                     .background(prioColor)
             )
@@ -586,7 +635,7 @@ private fun TaskOccurrenceCard(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SideQuestRadius.badge),
                         color = statusContainerColor
                     ) {
                         Text(
@@ -678,6 +727,7 @@ private fun CreateTaskDialog(
         recurrenceEndDate: String
     ) -> Unit
 ) {
+    val ext = LocalSideQuestColors.current
     val focusManager = LocalFocusManager.current
     val titleFocusRequester = remember { FocusRequester() }
     val intervalFocusRequester = remember { FocusRequester() }
@@ -823,9 +873,13 @@ private fun CreateTaskDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         categories.forEach { cat ->
+                            val selected = categoryId == cat.id
                             FilterChip(
-                                selected = categoryId == cat.id,
+                                selected = selected,
                                 onClick = { categoryId = cat.id },
+                                shape = sideQuestChipShape(),
+                                colors = sideQuestFilterChipColors(),
+                                border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                 label = { Text(cat.name) }
                             )
                         }
@@ -839,9 +893,13 @@ private fun CreateTaskDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     QuestPriority.entries.forEach { p ->
+                        val selected = priority == p
                         FilterChip(
-                            selected = priority == p,
+                            selected = selected,
                             onClick = { priority = p },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                             label = { Text("${p.displayName} (+${p.xpReward})") }
                         )
                     }
@@ -908,9 +966,13 @@ private fun CreateTaskDialog(
                             RecurrenceType.CUSTOM_INTERVAL,
                             RecurrenceType.CUSTOM_DATES
                         ).forEach { rt ->
+                            val selected = recType == rt
                             FilterChip(
-                                selected = recType == rt,
+                                selected = selected,
                                 onClick = { recType = rt },
+                                shape = sideQuestChipShape(),
+                                colors = sideQuestFilterChipColors(),
+                                border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                 label = { Text(rt.displayName) }
                             )
                         }
@@ -936,14 +998,18 @@ private fun CreateTaskDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             dayLabels.forEach { (d, lbl, fullName) ->
+                                val selected = d in recDays
                                 FilterChip(
-                                    selected = d in recDays,
+                                    selected = selected,
                                     onClick = {
                                         recDays = if (d in recDays && recDays.size > 1) recDays - d else recDays + d
                                     },
+                                    shape = sideQuestChipShape(),
+                                    colors = sideQuestFilterChipColors(),
+                                    border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                     label = { Text(lbl) },
                                     modifier = Modifier.semantics {
-                                        contentDescription = "$fullName, ${if (d in recDays) "selected" else "not selected"}"
+                                        contentDescription = "$fullName, ${if (selected) "selected" else "not selected"}"
                                     }
                                 )
                             }
@@ -981,6 +1047,7 @@ private fun CreateTaskDialog(
                             OutlinedButton(
                                 onClick = { showAddCustomDatePicker = true },
                                 enabled = customDates.size < 31,
+                                shape = RoundedCornerShape(SideQuestRadius.control),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -996,6 +1063,13 @@ private fun CreateTaskDialog(
                                         InputChip(
                                             selected = true,
                                             onClick = { customDates = customDates - dateKey },
+                                            shape = sideQuestChipShape(),
+                                            colors = InputChipDefaults.inputChipColors(
+                                                selectedContainerColor = ext.functionalBlueContainer,
+                                                selectedLabelColor = ext.onFunctionalBlueContainer,
+                                                selectedTrailingIconColor = ext.onFunctionalBlueContainer
+                                            ),
+                                            border = sideQuestFilterChipBorder(enabled = true, selected = true),
                                             label = { Text(DateHelper.formatShortDate(dateKey)) },
                                             trailingIcon = {
                                                 Icon(
@@ -1046,6 +1120,7 @@ private fun CreateTaskDialog(
                     )
                 },
                 enabled = !submitted && !isBusy,
+                shape = RoundedCornerShape(SideQuestRadius.control),
                 modifier = Modifier.testTag("save_task_button")
             ) {
                 SubmittingButtonContent(
@@ -1201,9 +1276,13 @@ private fun EditOccurrenceDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     QuestPriority.entries.forEach { p ->
+                        val selected = priority == p
                         FilterChip(
-                            selected = priority == p,
+                            selected = selected,
                             onClick = { priority = p },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                             label = { Text("${p.displayName} (+${p.xpReward})") }
                         )
                     }
@@ -1228,6 +1307,7 @@ private fun EditOccurrenceDialog(
                             onReschedule(rescheduleDate)
                         },
                         enabled = rescheduleValid && !submitted,
+                        shape = RoundedCornerShape(SideQuestRadius.control),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Move Only This Occurrence")
@@ -1247,7 +1327,8 @@ private fun EditOccurrenceDialog(
                     submitted = true
                     onSave(title, description, notes, priority)
                 },
-                enabled = !submitted
+                enabled = !submitted,
+                shape = RoundedCornerShape(SideQuestRadius.control)
             ) {
                 SubmittingButtonContent(
                     isSubmitting = submitted,
@@ -1279,7 +1360,7 @@ private fun TaskDetailsDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PriorityBadge(prio)
-                CategoryBadge(category?.name ?: "General", category?.colorHex ?: "#168BFF", category?.iconKey ?: "star")
+                CategoryBadge(category?.name ?: "General", category?.colorHex ?: "#C9A45C", category?.iconKey ?: "star")
                 DetailLine("Status", occurrence.status)
                 DetailLine("Scheduled Date", DateHelper.formatShortDate(occurrence.scheduledDate))
                 if (occurrence.originalDate != occurrence.scheduledDate) {
@@ -1399,7 +1480,15 @@ private fun RecurringScheduleDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(RecurrenceType.DAILY, RecurrenceType.WEEKDAYS, RecurrenceType.WEEKLY, RecurrenceType.CUSTOM_INTERVAL).forEach { rt ->
-                        FilterChip(selected = recType == rt, onClick = { recType = rt }, label = { Text(rt.displayName) })
+                        val selected = recType == rt
+                        FilterChip(
+                            selected = selected,
+                            onClick = { recType = rt },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = selected),
+                            label = { Text(rt.displayName) }
+                        )
                     }
                 }
                 Text(
@@ -1460,7 +1549,8 @@ private fun RecurringScheduleDialog(
                     submitted = true
                     onSave(paused, restartDate, recType, task.recurrenceDays, parsedInterval ?: 1L, endDate)
                 },
-                enabled = !submitted
+                enabled = !submitted,
+                shape = RoundedCornerShape(SideQuestRadius.control)
             ) {
                 SubmittingButtonContent(
                     isSubmitting = submitted,

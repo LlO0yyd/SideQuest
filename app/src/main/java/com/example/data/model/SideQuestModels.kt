@@ -73,15 +73,21 @@ enum class ThemeMode(val displayName: String) {
     }
 }
 
-enum class AccentKey(val displayName: String, val swatchHex: Long) {
-    ELECTRIC_BLUE("Electric Blue", 0xFF168BFF),
-    QUEST_GOLD("Quest Gold", 0xFFE9A928),
-    ARCANE_CYAN("Arcane Cyan", 0xFF00C2D1),
-    CRIMSON_EMBER("Crimson Ember", 0xFFE65C4F);
+enum class AccentKey(
+    val displayName: String,
+    val swatchHex: Long,
+    val lightSwatchHex: Long
+) {
+    QUEST_GOLD("Quest Gold", 0xFFC9A45C, 0xFF7C5B16),
+    ELECTRIC_BLUE("Electric Blue", 0xFF2563EB, 0xFF1D4ED8),
+    ARCANE_CYAN("Arcane Cyan", 0xFF0891B2, 0xFF0E7490),
+    EMERALD_SAGE("Emerald Sage", 0xFF10B981, 0xFF047857),
+    ROYAL_VIOLET("Royal Violet", 0xFF8B5CF6, 0xFF6D28D9),
+    CRIMSON_EMBER("Crimson Ember", 0xFFE11D48, 0xFFBE123C);
 
     companion object {
         fun fromRaw(raw: String?): AccentKey =
-            entries.firstOrNull { it.name == raw } ?: ELECTRIC_BLUE
+            entries.firstOrNull { it.name == raw } ?: QUEST_GOLD
     }
 }
 
@@ -124,7 +130,7 @@ data class UserProfile(
     val tosAcceptedVersion: String = "",
     val tosAcceptedAtMillis: Long = 0L,
     val themeMode: String = ThemeMode.DARK.name,
-    val accentKey: String = AccentKey.ELECTRIC_BLUE.name,
+    val accentKey: String = AccentKey.QUEST_GOLD.name,
     val soundEnabled: Boolean = true,
     val soundVolume: Double = 0.7,
     val animationsEnabled: Boolean = true,
@@ -485,19 +491,19 @@ val COSMETIC_REWARD_CATALOG = listOf(
     ),
     CosmeticReward(
         id = "rew_accent_gold",
-        title = "Quest Gold Accent",
-        typeLabel = "Theme Accent",
-        description = "Illuminate controls in gilded metallic gold while at Level 2+.",
+        title = "Gilded Crest Bearer",
+        typeLabel = "Matte Gold Crest Title",
+        description = "Display the gilded crest title while maintaining Global Level 2+.",
         requiredGlobalLevel = 2L,
-        unlockAccentKey = AccentKey.QUEST_GOLD
+        titleGranted = "Gilded Crest"
     ),
     CosmeticReward(
         id = "rew_accent_cyan",
-        title = "Arcane Cyan Accent",
-        typeLabel = "Theme Accent",
-        description = "Channel luminous cyan runes while maintaining Level 3+.",
+        title = "Obsidian Seal",
+        typeLabel = "Matte Gold Crest Title",
+        description = "Wear the Obsidian Seal distinction while maintaining Level 3+.",
         requiredGlobalLevel = 3L,
-        unlockAccentKey = AccentKey.ARCANE_CYAN
+        titleGranted = "Obsidian Seal"
     ),
     CosmeticReward(
         id = "rew_title_warden",
@@ -509,11 +515,11 @@ val COSMETIC_REWARD_CATALOG = listOf(
     ),
     CosmeticReward(
         id = "rew_accent_crimson",
-        title = "Crimson Ember Accent",
-        typeLabel = "Theme Accent",
-        description = "Forge the interface in ember crimson while holding Level 5+.",
+        title = "Aurelian Vanguard",
+        typeLabel = "Matte Gold Crest Title",
+        description = "Hold the Aurelian Vanguard rank while at Global Level 5+.",
         requiredGlobalLevel = 5L,
-        unlockAccentKey = AccentKey.CRIMSON_EMBER
+        titleGranted = "Aurelian Vanguard"
     ),
     CosmeticReward(
         id = "rew_title_grandmaster",

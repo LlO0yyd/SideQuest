@@ -185,7 +185,7 @@ class SideQuestRepository(
                 "tosAcceptedVersion" to "",
                 "tosAcceptedAtMillis" to 0L,
                 "themeMode" to ThemeMode.DARK.name,
-                "accentKey" to AccentKey.ELECTRIC_BLUE.name,
+                "accentKey" to AccentKey.QUEST_GOLD.name,
                 "soundEnabled" to true,
                 "soundVolume" to 0.7,
                 "animationsEnabled" to true,
@@ -1074,6 +1074,54 @@ class SideQuestRepository(
         Result.failure(e)
     }
 
+    data class WidgetSyncData(
+        val profile: UserProfile,
+        val todayOccurrences: List<TaskOccurrence>,
+        val todayKey: String,
+        val settledForToday: Boolean
+    )
+
+    /**
+     * Refreshes today's quests & progression quietly for home-screen widgets.
+     * Reuses existing settlement + recurrence logic and gracefully reads Firestore cache if offline.
+     */
+    suspend fun syncTodayForWidget(uid: String): Result<WidgetSyncData> = try {
+        requireUserId(uid)
+        val today = DateHelper.todayKey()
+        val settlementResult = runSettlementAndGenerateToday(uid)
+
+        val userSnap = userDoc(uid).get().await()
+        val profile = if (userSnap.exists()) {
+            userSnap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+        } else null
+
+        if (profile == null) {
+            Result.failure(IllegalStateException("User profile not initialized yet."))
+        } else {
+            val occSnap = occurrencesCol(uid)
+                .whereEqualTo("scheduledDate", today)
+                .get()
+                .await()
+            val occs = occSnap.toObjects(
+                TaskOccurrence::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+            val settled = settlementResult.isSuccess || profile.lastSettledDate == today
+            Result.success(
+                WidgetSyncData(
+                    profile = profile,
+                    todayOccurrences = occs,
+                    todayKey = today,
+                    settledForToday = settled
+                )
+            )
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     suspend fun recordUnlockedAchievement(uid: String, achievementId: String, title: String): Result<Unit> = try {
         requireUserId(uid)
         val ref = achievementsCol(uid).document(achievementId)
@@ -1229,17 +1277,22 @@ class SideQuestRepository(
 
         root.optJSONObject("profile")?.let { p ->
             val xp = p.optLong("globalXp", 0L).coerceAtLeast(0L)
-            userDoc(uid).update(
-                mapOf(
-                    "displayName" to p.optString("displayName", "Adventurer").take(50).ifBlank { "Adventurer" },
-                    "username" to p.optString("username", "traveler").take(30),
-                    "bio" to p.optString("bio", "").take(240),
-                    "selectedTitle" to p.optString("selectedTitle", "Initiate").take(60),
-                    "globalXp" to xp,
-                    "globalLevel" to ProgressionEngine.levelFromXp(xp),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val profileUpdates = mutableMapOf<String, Any>(
+                "displayName" to p.optString("displayName", "Adventurer").take(50).ifBlank { "Adventurer" },
+                "username" to p.optString("username", "traveler").take(30),
+                "bio" to p.optString("bio", "").take(240),
+                "selectedTitle" to p.optString("selectedTitle", "Initiate").take(60),
+                "globalXp" to xp,
+                "globalLevel" to ProgressionEngine.levelFromXp(xp),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (p.has("themeMode")) {
+                profileUpdates["themeMode"] = ThemeMode.fromRaw(p.optString("themeMode")).name
+            }
+            if (p.has("accentKey")) {
+                profileUpdates["accentKey"] = AccentKey.fromRaw(p.optString("accentKey")).name
+            }
+            userDoc(uid).update(profileUpdates).await()
         }
 
         auditCol(uid).document("imp_${System.currentTimeMillis()}").set(

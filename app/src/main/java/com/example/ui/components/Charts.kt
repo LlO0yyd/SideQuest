@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,18 +16,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -40,11 +45,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.engine.ChartBucket
 import com.example.data.model.QuestPriority
+import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
+import com.example.ui.theme.SideQuestRadius
 import kotlin.math.max
 
 /**
- * Responsive Compose Canvas smooth curve + area chart showing net XP trend over time.
+ * Responsive Compose Canvas geometric polyline chart showing net XP trend over time
+ * with sharp diamond nodes and zero glow/area gradients.
  */
 @Composable
 fun XpTrendChart(
@@ -103,11 +111,11 @@ fun XpTrendChart(
             val usableH = (h - padY * 2).coerceAtLeast(1f)
             val gridStroke = 1.dp.toPx()
 
-            // Horizontal guide lines
+            // Crisp horizontal guide lines
             for (i in 0..3) {
                 val y = padY + usableH * (i / 3f)
                 drawLine(
-                    color = gridColor.copy(alpha = 0.65f),
+                    color = gridColor.copy(alpha = 0.72f),
                     start = Offset(padX, y),
                     end = Offset(w - padX, y),
                     strokeWidth = gridStroke
@@ -118,10 +126,10 @@ fun XpTrendChart(
             val zeroY = (padY + usableH * ((maxV - 0f) / span)).coerceIn(padY, h - padY)
             if (minV < 0f) {
                 drawLine(
-                    color = negColor.copy(alpha = 0.55f),
+                    color = negColor.copy(alpha = 0.6f),
                     start = Offset(padX, zeroY),
                     end = Offset(w - padX, zeroY),
-                    strokeWidth = 1.5.dp.toPx()
+                    strokeWidth = 1.25.dp.toPx()
                 )
             }
 
@@ -133,60 +141,48 @@ fun XpTrendChart(
             }
 
             if (points.size > 1) {
-                val curvePath = Path().apply {
+                val linePath = Path().apply {
                     moveTo(points.first().x, points.first().y)
                     for (i in 1 until points.size) {
-                        val prev = points[i - 1]
-                        val curr = points[i]
-                        val midX = (prev.x + curr.x) / 2f
-                        cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                        lineTo(points[i].x, points[i].y)
                     }
                 }
-                val areaPath = Path().apply {
-                    moveTo(points.first().x, zeroY)
-                    lineTo(points.first().x, points.first().y)
-                    for (i in 1 until points.size) {
-                        val prev = points[i - 1]
-                        val curr = points[i]
-                        val midX = (prev.x + curr.x) / 2f
-                        cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
-                    }
-                    lineTo(points.last().x, zeroY)
-                    close()
-                }
                 drawPath(
-                    path = areaPath,
-                    brush = Brush.verticalGradient(
-                        listOf(lineColor.copy(alpha = 0.30f), lineColor.copy(alpha = 0.02f))
-                    )
-                )
-                drawPath(
-                    path = curvePath,
+                    path = linePath,
                     color = lineColor,
                     style = Stroke(
-                        width = 2.5.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
+                        width = 2.dp.toPx(),
+                        cap = StrokeCap.Square,
+                        join = StrokeJoin.Miter
                     )
                 )
             }
 
-            val outerRadius = 4.5.dp.toPx()
-            val innerRadius = 2.dp.toPx()
-            val haloRadius = 8.dp.toPx()
+            val nodeRadius = 4.5.dp.toPx()
+            val innerNodeRadius = 2.dp.toPx()
             points.forEachIndexed { idx, pt ->
                 val c = if (values[idx] < 0f) negColor else lineColor
                 if (buckets.size <= 12 || idx == points.lastIndex) {
-                    if (idx == points.lastIndex) {
-                        drawCircle(color = c.copy(alpha = 0.22f), radius = haloRadius, center = pt)
+                    val diamond = Path().apply {
+                        moveTo(pt.x, pt.y - nodeRadius)
+                        lineTo(pt.x + nodeRadius, pt.y)
+                        lineTo(pt.x, pt.y + nodeRadius)
+                        lineTo(pt.x - nodeRadius, pt.y)
+                        close()
                     }
-                    drawCircle(color = c, radius = outerRadius, center = pt)
-                    drawCircle(color = dotCoreColor, radius = innerRadius, center = pt)
+                    drawPath(path = diamond, color = c)
+                    val innerDiamond = Path().apply {
+                        moveTo(pt.x, pt.y - innerNodeRadius)
+                        lineTo(pt.x + innerNodeRadius, pt.y)
+                        lineTo(pt.x, pt.y + innerNodeRadius)
+                        lineTo(pt.x - innerNodeRadius, pt.y)
+                        close()
+                    }
+                    drawPath(path = innerDiamond, color = dotCoreColor)
                 }
             }
         }
 
-        // Aligned axis labels
         val labelStep = max(1, (buckets.size + 5) / 6)
         Row(
             modifier = Modifier
@@ -211,17 +207,32 @@ fun XpTrendChart(
 }
 
 /**
- * Dual-bar chart comparing Completed vs Incomplete tasks per bucket.
+ * Dual-bar chart comparing Completed (matte gold) vs Incomplete (muted crimson) tasks per bucket.
  */
 @Composable
 fun CompletionBarChart(
     buckets: List<ChartBucket>,
     modifier: Modifier = Modifier
 ) {
-    val doneColor = MaterialTheme.colorScheme.primary
-    val missColor = LocalSideQuestColors.current.danger.copy(alpha = 0.85f)
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
+    val ext = LocalSideQuestColors.current
+    val animationsOn = LocalAnimationsEnabled.current
+    val doneColor = ext.functionalBlueBright
+    val missColor = ext.danger.copy(alpha = 0.85f)
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
     val baselineColor = MaterialTheme.colorScheme.outlineVariant
+
+    val barProgress = remember(buckets) { Animatable(if (animationsOn) 0f else 1f) }
+    LaunchedEffect(buckets, animationsOn) {
+        if (!animationsOn) {
+            barProgress.snapTo(1f)
+        } else {
+            barProgress.snapTo(0f)
+            barProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+            )
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         val maxVal = max(1, buckets.maxOfOrNull { max(it.completed, it.incomplete) } ?: 1)
@@ -232,8 +243,8 @@ fun CompletionBarChart(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LegendDot(doneColor, "Completed")
-            LegendDot(missColor, "Incomplete / Missed")
+            LegendMark(doneColor, "Completed")
+            LegendMark(missColor, "Incomplete / Missed")
         }
         val totalCompleted = buckets.sumOf { it.completed }
         val totalIncomplete = buckets.sumOf { it.incomplete }
@@ -260,7 +271,7 @@ fun CompletionBarChart(
             val barW = (slotW * 0.28f).coerceIn(4.dp.toPx(), 16.dp.toPx())
             val gap = 3.dp.toPx()
             val maxH = size.height - 8.dp.toPx()
-            val radius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            val radius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
 
             drawLine(
                 color = baselineColor,
@@ -269,13 +280,13 @@ fun CompletionBarChart(
                 strokeWidth = 1.dp.toPx()
             )
 
+            val progress = barProgress.value
             buckets.forEachIndexed { idx, b ->
                 val centerX = slotW * idx + slotW / 2f
-                val doneH = (b.completed.toFloat() / maxVal.toFloat()) * maxH
-                val incH = (b.incomplete.toFloat() / maxVal.toFloat()) * maxH
+                val doneH = (b.completed.toFloat() / maxVal.toFloat()) * maxH * progress
+                val incH = (b.incomplete.toFloat() / maxVal.toFloat()) * maxH * progress
                 val minStub = 3.dp.toPx()
 
-                // Subtle slot guides
                 drawRoundRect(
                     color = trackColor,
                     topLeft = Offset(centerX - barW - gap / 2f, size.height - maxH),
@@ -327,12 +338,12 @@ fun CompletionBarChart(
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun LegendMark(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(2.dp))
                 .background(color)
         )
         Text(
@@ -349,6 +360,7 @@ fun PriorityDistributionBars(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalSideQuestColors.current
+    val animationsOn = LocalAnimationsEnabled.current
     val maxCount = max(1, entries.maxOfOrNull { it.second } ?: 1)
     val totalCount = entries.sumOf { it.second }
     Column(
@@ -362,6 +374,15 @@ fun PriorityDistributionBars(
         entries.forEach { (priority, count) ->
             val priorityColor = ext.priorityColor(priority)
             val fraction = (count.toFloat() / maxCount.toFloat()).coerceIn(0f, 1f)
+            val animatedFraction by animateFloatAsState(
+                targetValue = fraction,
+                animationSpec = tween(
+                    durationMillis = if (animationsOn) 800 else 0,
+                    easing = FastOutSlowInEasing
+                ),
+                label = "prio_bar_${priority.name}"
+            )
+            val trackShape = RoundedCornerShape(SideQuestRadius.badge)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -380,8 +401,8 @@ fun PriorityDistributionBars(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
+                            .size(6.dp)
+                            .clip(RoundedCornerShape(1.dp))
                             .background(priorityColor)
                     )
                     Text(
@@ -396,30 +417,26 @@ fun PriorityDistributionBars(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .height(8.dp)
+                        .clip(trackShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
-                    if (count > 0) {
+                    if (animatedFraction > 0f) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(fraction)
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(priorityColor.copy(alpha = 0.78f), priorityColor)
-                                    )
-                                )
+                                .fillMaxWidth(animatedFraction)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(SideQuestRadius.xs))
+                                .background(priorityColor)
                         )
                     }
                 }
                 Text(
                     text = count.toString(),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = if (count > 0) priorityColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.width(26.dp).clearAndSetSemantics {}
+                    modifier = Modifier.width(28.dp).clearAndSetSemantics {}
                 )
             }
         }

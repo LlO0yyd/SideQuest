@@ -1,9 +1,15 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,8 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.PermanentNavigationDrawer
@@ -60,15 +64,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -85,6 +91,10 @@ import com.example.data.model.SideQuestEvent
 import com.example.data.model.ThemeMode
 import com.example.data.repository.SideQuestRepository
 import com.example.ui.components.EventCelebrationOverlay
+import com.example.ui.components.SideQuestAmbientBackdrop
+import com.example.ui.components.SideQuestBrandSeal
+import com.example.ui.components.SideQuestGlassCard
+import com.example.ui.components.glassBorderStroke
 import com.example.ui.screens.AchievementsScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CategoriesScreen
@@ -94,12 +104,14 @@ import com.example.ui.screens.PerformanceScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TasksScreen
-import com.example.ui.theme.EmblemBacking
+import com.example.ui.theme.LocalAnimationsEnabled
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.SideQuestTheme
+import com.example.ui.theme.SideQuestWordmarkCompactStyle
 import com.example.ui.viewmodel.SideQuestUiState
 import com.example.ui.viewmodel.SideQuestViewModel
+import com.example.widget.WidgetSnapshotStore
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -121,8 +133,11 @@ enum class SideQuestDestination(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun SideQuestApp() {
+fun SideQuestApp(
+    requestedDestination: Pair<SideQuestDestination, Long>? = null
+) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val appContext = LocalContext.current.applicationContext
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -133,12 +148,17 @@ fun SideQuestApp() {
     }
 
     val user = currentUser
+    LaunchedEffect(user?.uid) {
+        if (user == null) {
+            WidgetSnapshotStore.clearSignedOut(appContext)
+        }
+    }
+
     if (user == null) {
-        SideQuestTheme(themeMode = ThemeMode.DARK, accentKey = AccentKey.ELECTRIC_BLUE) {
+        SideQuestTheme(themeMode = ThemeMode.DARK, accentKey = AccentKey.QUEST_GOLD) {
             AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
         }
     } else {
-        // Key composition AND ViewModel strictly by UID so account switch tears down state cleanly
         key(user.uid) {
             val vm: SideQuestViewModel = viewModel(
                 key = user.uid,
@@ -157,7 +177,8 @@ fun SideQuestApp() {
             )
             AuthenticatedSideQuestShell(
                 viewModel = vm,
-                userEmail = user.email ?: ""
+                userEmail = user.email ?: "",
+                requestedDestination = requestedDestination
             )
         }
     }
@@ -166,7 +187,8 @@ fun SideQuestApp() {
 @Composable
 private fun AuthenticatedSideQuestShell(
     viewModel: SideQuestViewModel,
-    userEmail: String
+    userEmail: String,
+    requestedDestination: Pair<SideQuestDestination, Long>?
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
@@ -176,10 +198,30 @@ private fun AuthenticatedSideQuestShell(
     val scope = rememberCoroutineScope()
 
     var activeEvent by remember { mutableStateOf<SideQuestEvent?>(null) }
-    var destination by remember { mutableStateOf(SideQuestDestination.DASHBOARD) }
+    var destination by remember { mutableStateOf(requestedDestination?.first ?: SideQuestDestination.DASHBOARD) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
 
-    // Re-evaluate midnight settlement whenever app returns to foreground
+    LaunchedEffect(requestedDestination) {
+        if (requestedDestination != null) {
+            destination = requestedDestination.first
+            scope.launch {
+                if (drawerState.isOpen) drawerState.close()
+            }
+        }
+    }
+
+    LaunchedEffect(uiState) {
+        val ready = uiState as? SideQuestUiState.Ready ?: return@LaunchedEffect
+        WidgetSnapshotStore.saveFromAppState(
+            context = context,
+            uid = viewModel.currentUserId,
+            profile = ready.profile,
+            occurrences = ready.occurrences,
+            todayKey = ready.todayKey,
+            settledForToday = true
+        )
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
@@ -200,7 +242,7 @@ private fun AuthenticatedSideQuestShell(
     }
 
     val themeMode = (uiState as? SideQuestUiState.Ready)?.profile?.let { ThemeMode.fromRaw(it.themeMode) } ?: ThemeMode.DARK
-    val accentKey = (uiState as? SideQuestUiState.Ready)?.profile?.let { AccentKey.fromRaw(it.accentKey) } ?: AccentKey.ELECTRIC_BLUE
+    val accentKey = (uiState as? SideQuestUiState.Ready)?.profile?.let { AccentKey.fromRaw(it.accentKey) } ?: AccentKey.QUEST_GOLD
     val animationsOn = (uiState as? SideQuestUiState.Ready)?.profile?.animationsEnabled ?: true
 
     SideQuestTheme(
@@ -209,8 +251,8 @@ private fun AuthenticatedSideQuestShell(
         animationsEnabled = animationsOn
     ) {
         val ext = LocalSideQuestColors.current
-
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val effectiveAnimations = LocalAnimationsEnabled.current
+        SideQuestAmbientBackdrop(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
                 SideQuestUiState.Loading -> {
                     Column(
@@ -238,14 +280,16 @@ private fun AuthenticatedSideQuestShell(
                         Spacer(Modifier.height(8.dp))
                         Text(state.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(16.dp))
-                        OutlinedButton(onClick = { signOutUser(credentialManager, scope) }) {
+                        OutlinedButton(
+                            onClick = { signOutUser(credentialManager, scope) },
+                            shape = RoundedCornerShape(SideQuestRadius.control)
+                        ) {
                             Text("Sign Out")
                         }
                     }
                 }
 
                 is SideQuestUiState.Ready -> {
-                    // 3-day deletion recovery lock screen
                     if (state.profile.deletionRequestedAtMillis > 0L) {
                         DeletionRecoveryGate(
                             requestedAtMillis = state.profile.deletionRequestedAtMillis,
@@ -266,7 +310,6 @@ private fun AuthenticatedSideQuestShell(
                             onFinishTutorialReplay = { viewModel.setReplayingTutorial(false) }
                         )
                     } else {
-                        // Secondary screen back handling returns cleanly to Dashboard
                         BackHandler(enabled = destination != SideQuestDestination.DASHBOARD && !drawerState.isOpen) {
                             destination = SideQuestDestination.DASHBOARD
                         }
@@ -293,96 +336,113 @@ private fun AuthenticatedSideQuestShell(
 
                             val mainBody: @Composable () -> Unit = {
                                 Box(modifier = Modifier.fillMaxSize()) {
-                                    when (destination) {
-                                        SideQuestDestination.DASHBOARD -> DashboardScreen(
-                                            profile = state.profile,
-                                            categories = state.categories,
-                                            occurrences = state.occurrences,
-                                            transactions = state.transactions,
-                                            todayKey = state.todayKey,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onCompleteConfirmed = { viewModel.completeOccurrence(it) },
-                                            onOpenTasks = { destination = SideQuestDestination.TASKS }
-                                        )
+                                    val renderDestination: @Composable (SideQuestDestination) -> Unit = { targetDest ->
+                                        when (targetDest) {
+                                            SideQuestDestination.DASHBOARD -> DashboardScreen(
+                                                profile = state.profile,
+                                                categories = state.categories,
+                                                occurrences = state.occurrences,
+                                                transactions = state.transactions,
+                                                todayKey = state.todayKey,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onCompleteConfirmed = { viewModel.completeOccurrence(it) },
+                                                onOpenTasks = { destination = SideQuestDestination.TASKS }
+                                            )
 
-                                        SideQuestDestination.TASKS -> TasksScreen(
-                                            categories = state.categories,
-                                            tasks = state.tasks,
-                                            occurrences = state.occurrences,
-                                            todayKey = state.todayKey,
-                                            globalLevel = state.profile.globalLevel,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onCreateTask = viewModel::createTask,
-                                            onUpdateOccurrence = viewModel::updateOccurrence,
-                                            onCompleteOccurrence = viewModel::completeOccurrence,
-                                            onRescheduleOccurrence = viewModel::rescheduleOccurrence,
-                                            onDeleteOccurrenceOnly = viewModel::deleteOccurrenceOnly,
-                                            onDeleteRecurringSeries = viewModel::deleteRecurringSeries,
-                                            onUpdateRecurringSchedule = viewModel::updateRecurringSchedule,
-                                            isBusy = isBusy
-                                        )
+                                            SideQuestDestination.TASKS -> TasksScreen(
+                                                categories = state.categories,
+                                                tasks = state.tasks,
+                                                occurrences = state.occurrences,
+                                                todayKey = state.todayKey,
+                                                globalLevel = state.profile.globalLevel,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onCreateTask = viewModel::createTask,
+                                                onUpdateOccurrence = viewModel::updateOccurrence,
+                                                onCompleteOccurrence = viewModel::completeOccurrence,
+                                                onRescheduleOccurrence = viewModel::rescheduleOccurrence,
+                                                onDeleteOccurrenceOnly = viewModel::deleteOccurrenceOnly,
+                                                onDeleteRecurringSeries = viewModel::deleteRecurringSeries,
+                                                onUpdateRecurringSchedule = viewModel::updateRecurringSchedule,
+                                                isBusy = isBusy
+                                            )
 
-                                        SideQuestDestination.CATEGORIES -> CategoriesScreen(
-                                            categories = state.categories,
-                                            globalLevel = state.profile.globalLevel,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onCreateCategory = viewModel::createCategory,
-                                            onUpdateCategory = viewModel::updateCategory,
-                                            onSetArchived = viewModel::setCategoryArchived,
-                                            onDeleteCategory = viewModel::deleteCategory
-                                        )
+                                            SideQuestDestination.CATEGORIES -> CategoriesScreen(
+                                                categories = state.categories,
+                                                globalLevel = state.profile.globalLevel,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onCreateCategory = viewModel::createCategory,
+                                                onUpdateCategory = viewModel::updateCategory,
+                                                onSetArchived = viewModel::setCategoryArchived,
+                                                onDeleteCategory = viewModel::deleteCategory
+                                            )
 
-                                        SideQuestDestination.PERFORMANCE -> PerformanceScreen(
-                                            profile = state.profile,
-                                            categories = state.categories,
-                                            occurrences = state.occurrences,
-                                            transactions = state.transactions,
-                                            todayKey = state.todayKey,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } }
-                                        )
+                                            SideQuestDestination.PERFORMANCE -> PerformanceScreen(
+                                                profile = state.profile,
+                                                categories = state.categories,
+                                                occurrences = state.occurrences,
+                                                transactions = state.transactions,
+                                                todayKey = state.todayKey,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } }
+                                            )
 
-                                        SideQuestDestination.ACHIEVEMENTS -> AchievementsScreen(
-                                            profile = state.profile,
-                                            achievementProgress = state.achievementProgress,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onEquipTitle = { title ->
-                                                viewModel.updateProfile(mapOf("selectedTitle" to title), "Title equipped: $title")
+                                            SideQuestDestination.ACHIEVEMENTS -> AchievementsScreen(
+                                                profile = state.profile,
+                                                achievementProgress = state.achievementProgress,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onEquipTitle = { title ->
+                                                    viewModel.updateProfile(mapOf("selectedTitle" to title), "Title equipped: $title")
+                                                },
+                                                onApplyAccent = { accent ->
+                                                    viewModel.updateProfile(mapOf("accentKey" to accent), "Accent applied.")
+                                                }
+                                            )
+
+                                            SideQuestDestination.PROFILE -> ProfileScreen(
+                                                profile = state.profile,
+                                                categories = state.categories,
+                                                occurrences = state.occurrences,
+                                                achievements = state.achievementProgress,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onUpdateProfile = { map, msg -> viewModel.updateProfile(map, msg) }
+                                            )
+
+                                            SideQuestDestination.SETTINGS -> SettingsScreen(
+                                                profile = state.profile,
+                                                userEmail = userEmail,
+                                                showSidebarButton = !isExpanded,
+                                                onOpenSidebar = { scope.launch { drawerState.open() } },
+                                                onUpdateProfile = { map, msg -> viewModel.updateProfile(map, msg) },
+                                                onTestSound = viewModel::testSound,
+                                                onReplayTutorial = { viewModel.setReplayingTutorial(true) },
+                                                onGenerateExportJson = viewModel::generateExportJson,
+                                                onImportBackup = viewModel::importBackup,
+                                                onRequestDeletion = viewModel::requestAccountDeletion,
+                                                onCancelDeletion = viewModel::cancelAccountDeletion,
+                                                onSignOut = { signOutUser(credentialManager, scope) },
+                                                isBusy = isBusy
+                                            )
+                                        }
+                                    }
+
+                                    if (effectiveAnimations) {
+                                        AnimatedContent(
+                                            targetState = destination,
+                                            transitionSpec = {
+                                                (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 28 }) togetherWith
+                                                    fadeOut(tween(130))
                                             },
-                                            onApplyAccent = { accent ->
-                                                viewModel.updateProfile(mapOf("accentKey" to accent), "Accent applied.")
-                                            }
-                                        )
-
-                                        SideQuestDestination.PROFILE -> ProfileScreen(
-                                            profile = state.profile,
-                                            categories = state.categories,
-                                            occurrences = state.occurrences,
-                                            achievements = state.achievementProgress,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onUpdateProfile = { map, msg -> viewModel.updateProfile(map, msg) }
-                                        )
-
-                                        SideQuestDestination.SETTINGS -> SettingsScreen(
-                                            profile = state.profile,
-                                            userEmail = userEmail,
-                                            showSidebarButton = !isExpanded,
-                                            onOpenSidebar = { scope.launch { drawerState.open() } },
-                                            onUpdateProfile = { map, msg -> viewModel.updateProfile(map, msg) },
-                                            onTestSound = viewModel::testSound,
-                                            onReplayTutorial = { viewModel.setReplayingTutorial(true) },
-                                            onGenerateExportJson = viewModel::generateExportJson,
-                                            onImportBackup = viewModel::importBackup,
-                                            onRequestDeletion = viewModel::requestAccountDeletion,
-                                            onCancelDeletion = viewModel::cancelAccountDeletion,
-                                            onSignOut = { signOutUser(credentialManager, scope) },
-                                            isBusy = isBusy
-                                        )
+                                            label = "destination_transition"
+                                        ) { targetDest ->
+                                            renderDestination(targetDest)
+                                        }
+                                    } else {
+                                        renderDestination(destination)
                                     }
                                 }
                             }
@@ -391,8 +451,13 @@ private fun AuthenticatedSideQuestShell(
                                 PermanentNavigationDrawer(
                                     drawerContent = {
                                         PermanentDrawerSheet(
-                                            drawerContainerColor = MaterialTheme.colorScheme.surface,
-                                            modifier = Modifier.width(270.dp)
+                                            drawerContainerColor = ext.glassElevated,
+                                            drawerTonalElevation = 0.dp,
+                                            modifier = Modifier
+                                                .width(270.dp)
+                                                .border(
+                                                    BorderStroke(1.dp, ext.glassBorderBottom)
+                                                )
                                         ) {
                                             drawerContent()
                                         }
@@ -400,12 +465,21 @@ private fun AuthenticatedSideQuestShell(
                                     content = mainBody
                                 )
                             } else {
+                                val modalDrawerShape = RoundedCornerShape(
+                                    topEnd = SideQuestRadius.panel,
+                                    bottomEnd = SideQuestRadius.panel
+                                )
                                 ModalNavigationDrawer(
                                     drawerState = drawerState,
+                                    scrimColor = Color.Black.copy(alpha = 0.58f),
                                     drawerContent = {
                                         ModalDrawerSheet(
-                                            drawerContainerColor = MaterialTheme.colorScheme.surface,
-                                            modifier = Modifier.width(288.dp)
+                                            drawerContainerColor = ext.glassElevated,
+                                            drawerTonalElevation = 0.dp,
+                                            drawerShape = modalDrawerShape,
+                                            modifier = Modifier
+                                                .width(284.dp)
+                                                .border(glassBorderStroke(), modalDrawerShape)
                                         ) {
                                             drawerContent()
                                         }
@@ -418,7 +492,6 @@ private fun AuthenticatedSideQuestShell(
                 }
             }
 
-            // Floating celebration / XP / error overlay
             EventCelebrationOverlay(
                 event = activeEvent,
                 onDismiss = { activeEvent = null },
@@ -448,98 +521,118 @@ private fun SideQuestDrawerBody(
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Brand Header with restrained gold frame & emblem
-        Surface(
-            shape = RoundedCornerShape(SideQuestRadius.card),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.30f)),
-            modifier = Modifier.fillMaxWidth()
+        // Minimal Brand Header with geometric vector emblem & Cinzel SIDEQUEST wordmark
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Surface(
+                shape = RoundedCornerShape(SideQuestRadius.control),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.55f)),
+                modifier = Modifier.size(44.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(SideQuestRadius.input),
-                    color = EmblemBacking,
-                    border = BorderStroke(1.dp, ext.gold.copy(alpha = 0.45f)),
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.sidequest_icon_fg),
-                        contentDescription = "SideQuest Logo",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                Box(contentAlignment = Alignment.Center) {
+                    SideQuestBrandSeal(
+                        modifier = Modifier.size(28.dp),
+                        strokeColor = ext.goldBright,
+                        innerAccentColor = ext.gold,
+                        description = "SideQuest Logo"
                     )
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "SIDEQUEST",
+                    style = SideQuestWordmarkCompactStyle,
+                    color = ext.goldBright,
+                    maxLines = 1
+                )
+                Text(
+                    text = "$displayName · Lv $globalLevel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Surface(
+                    shape = RoundedCornerShape(SideQuestRadius.badge),
+                    color = ext.goldContainer,
+                    border = BorderStroke(0.5.dp, ext.gold.copy(alpha = 0.45f))
+                ) {
                     Text(
-                        text = "SIDEQUEST",
-                        style = MaterialTheme.typography.headlineLarge,
+                        text = selectedTitle.ifBlank { "Initiate" }.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.6.sp
+                        ),
                         color = ext.goldBright,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
-                    Text(
-                        text = "$displayName · Lv $globalLevel",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = ext.goldContainer.copy(alpha = 0.8f)
-                    ) {
-                        Text(
-                            text = selectedTitle.ifBlank { "Initiate" },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ext.goldBright,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
         Text(
             text = "NAVIGATION",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
 
         SideQuestDestination.entries.forEach { dest ->
-            val selected = currentDestination == dest
-            NavigationDrawerItem(
-                label = {
-                    Text(
-                        text = dest.label,
-                        style = MaterialTheme.typography.titleSmall
+            val isSelected = currentDestination == dest
+            Surface(
+                onClick = { onSelect(dest) },
+                shape = RoundedCornerShape(SideQuestRadius.pill),
+                color = if (isSelected) ext.functionalBlueContainer.copy(alpha = 0.88f) else Color.Transparent,
+                border = if (isSelected) BorderStroke(1.dp, ext.functionalBlueBright.copy(alpha = 0.45f)) else null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        role = Role.Tab
+                        selected = isSelected
+                    }
+                    .testTag("nav_${dest.name.lowercase()}")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .padding(end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(22.dp)
+                            .background(if (isSelected) ext.functionalBlueBright else Color.Transparent)
                     )
-                },
-                icon = {
+                    Spacer(Modifier.width(10.dp))
                     Icon(
                         imageVector = dest.icon,
                         contentDescription = dest.label,
+                        tint = if (isSelected) ext.onFunctionalBlueContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
-                },
-                selected = selected,
-                onClick = { onSelect(dest) },
-                colors = NavigationDrawerItemDefaults.colors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurface
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.testTag("nav_${dest.name.lowercase()}")
-            )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = dest.label,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = if (isSelected) ext.onFunctionalBlueContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
@@ -560,27 +653,35 @@ private fun DeletionRecoveryGate(
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, ext.danger.copy(alpha = 0.6f))
+        SideQuestGlassCard(
+            shape = RoundedCornerShape(SideQuestRadius.panel),
+            elevated = true,
+            accentBorder = ext.danger
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ext.danger, modifier = Modifier.size(44.dp))
+                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ext.danger, modifier = Modifier.size(40.dp))
                 Text("Account Deletion Pending", style = MaterialTheme.typography.headlineMedium, color = ext.danger)
                 Text(
                     "Access is restricted during the 3-day recovery window (~${remainingHours}h remaining). You may cancel now to restore your quests and progression.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(onClick = onCancelDeletion, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onCancelDeletion,
+                    shape = RoundedCornerShape(SideQuestRadius.control),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("Cancel Deletion & Restore Account")
                 }
-                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = onSignOut,
+                    shape = RoundedCornerShape(SideQuestRadius.control),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("Sign Out")
                 }
             }

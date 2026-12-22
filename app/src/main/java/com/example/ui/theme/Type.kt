@@ -10,7 +10,7 @@ import com.example.R
 
 // Bundled local fonts installed via font-util (static Regular TTFs, OS/2 usWeightClass = 400).
 // Declaring only FontWeight.Normal allows Android/Compose to synthesize heavier weights
-// (SemiBold/Bold) instead of mapping them back to unbolded Regular faces.
+// (SemiBold/Bold) cleanly instead of collapsing them back to unbolded Regular faces.
 val InterFontFamily = FontFamily(
     Font(R.font.inter, FontWeight.Normal)
 )
@@ -29,27 +29,47 @@ val SideQuestMetricTextStyle = TextStyle(
     fontFeatureSettings = "tnum"
 )
 
+/** Compact Cinzel wordmark style for the navigation drawer header. */
+val SideQuestWordmarkCompactStyle = TextStyle(
+    fontFamily = CinzelFontFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 19.sp,
+    lineHeight = 24.sp,
+    letterSpacing = 1.6.sp
+)
+
+/** Dedicated Cinzel style reserved strictly for Level-Up celebration moments. */
+val SideQuestLevelUpTextStyle = TextStyle(
+    fontFamily = CinzelFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 19.sp,
+    lineHeight = 24.sp,
+    letterSpacing = 0.8.sp
+)
+
+// Cinzel is reserved strictly for the SIDEQUEST wordmark (displayLarge, SideQuestWordmarkCompactStyle)
+// and Level-Up celebration moments (SideQuestLevelUpTextStyle). Inter governs all UI screens.
 val SideQuestTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = CinzelFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 42.sp,
-        letterSpacing = 2.0.sp
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        letterSpacing = 2.4.sp
     ),
     displayMedium = TextStyle(
-        fontFamily = CinzelFontFamily,
+        fontFamily = InterFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 25.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 1.0.sp
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = CinzelFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 21.sp,
         lineHeight = 27.sp,
-        letterSpacing = 0.8.sp
+        letterSpacing = (-0.2).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = InterFontFamily,

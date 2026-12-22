@@ -6,8 +6,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,12 +21,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +44,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -59,14 +67,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.engine.DateHelper
 import com.example.data.model.AccentKey
@@ -79,10 +92,15 @@ import com.example.ui.components.SideQuestFieldError
 import com.example.ui.components.SideQuestFormValidation
 import com.example.ui.components.SideQuestTopBar
 import com.example.ui.components.SubmittingButtonContent
+import com.example.ui.components.sideQuestChipShape
+import com.example.ui.components.sideQuestFilterChipBorder
+import com.example.ui.components.sideQuestFilterChipColors
+import com.example.ui.components.sideQuestPressScale
 import com.example.ui.components.sideQuestTextFieldColors
 import com.example.ui.theme.LocalSideQuestColors
 import com.example.ui.theme.SideQuestRadius
 import com.example.ui.theme.SideQuestSpacing
+import com.example.ui.theme.accentPaletteFor
 import com.example.util.NotificationHelper
 
 @Composable
@@ -128,7 +146,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             SideQuestTopBar(
                 title = "Settings",
@@ -163,6 +181,7 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(
                                 onClick = onSignOut,
+                                shape = RoundedCornerShape(SideQuestRadius.control),
                                 modifier = Modifier.weight(1f).testTag("sign_out_button")
                             ) {
                                 Icon(Icons.Outlined.Logout, null, modifier = Modifier.size(18.dp))
@@ -170,12 +189,17 @@ fun SettingsScreen(
                                 Text("Sign Out")
                             }
                             if (profile.deletionRequestedAtMillis > 0L) {
-                                Button(onClick = onCancelDeletion, modifier = Modifier.weight(1f)) {
+                                Button(
+                                    onClick = onCancelDeletion,
+                                    shape = RoundedCornerShape(SideQuestRadius.control),
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Text("Cancel Deletion")
                                 }
                             } else {
                                 OutlinedButton(
                                     onClick = { showDeleteDialog = true },
+                                    shape = RoundedCornerShape(SideQuestRadius.control),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Delete Account", color = ext.danger)
@@ -236,8 +260,9 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             listOf(6, 7, 8, 9, 10, 12).forEach { h ->
+                                val selected = profile.morningSummaryHour.toInt() == h
                                 FilterChip(
-                                    selected = profile.morningSummaryHour.toInt() == h,
+                                    selected = selected,
                                     onClick = {
                                         onUpdateProfile(mapOf("morningSummaryHour" to h.toLong(), "morningSummaryMinute" to 0L), "Summary time updated.")
                                         NotificationHelper.scheduleDailySummary(
@@ -245,6 +270,9 @@ fun SettingsScreen(
                                             h, 0, profile.weeklySummaryEnabled
                                         )
                                     },
+                                    shape = sideQuestChipShape(),
+                                    colors = sideQuestFilterChipColors(),
+                                    border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                     label = { Text(DateHelper.formatTime(h, 0)) }
                                 )
                             }
@@ -258,6 +286,7 @@ fun SettingsScreen(
                                         "Notifications are active. Daily summaries will arrive at ${DateHelper.formatTime(profile.morningSummaryHour.toInt(), profile.morningSummaryMinute.toInt())}."
                                     )
                                 },
+                                shape = RoundedCornerShape(SideQuestRadius.control),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Outlined.NotificationsActive, null, modifier = Modifier.size(18.dp))
@@ -270,36 +299,136 @@ fun SettingsScreen(
 
                 // 3. Appearance & Dashboard Order
                 item {
+                    val currentAccent = AccentKey.fromRaw(profile.accentKey)
                     SettingsSectionCard(title = "Appearance") {
                         Text("Theme Mode", style = MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ThemeMode.entries.forEach { mode ->
+                                val selected = ThemeMode.fromRaw(profile.themeMode) == mode
                                 FilterChip(
-                                    selected = ThemeMode.fromRaw(profile.themeMode) == mode,
+                                    selected = selected,
                                     onClick = { onUpdateProfile(mapOf("themeMode" to mode.name), null) },
+                                    shape = sideQuestChipShape(),
+                                    colors = sideQuestFilterChipColors(),
+                                    border = sideQuestFilterChipBorder(enabled = true, selected = selected),
                                     label = { Text(mode.displayName) }
                                 )
                             }
                         }
-                        Text("Accent Color", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(4.dp))
                         Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AccentKey.entries.forEach { key ->
-                                FilterChip(
-                                    selected = AccentKey.fromRaw(profile.accentKey) == key,
-                                    onClick = { onUpdateProfile(mapOf("accentKey" to key.name), null) },
-                                    label = { Text(key.displayName) }
-                                )
+                            Text("Accent Colour", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = currentAccent.displayName,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ext.goldBright
+                            )
+                        }
+                        Text(
+                            text = "Applies across XP progression, active controls, buttons, and ambient glass highlights.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AccentKey.entries.chunked(2).forEach { rowKeys ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowKeys.forEach { key ->
+                                        val selected = currentAccent == key
+                                        val palette = accentPaletteFor(key.name, ext.isDark)
+                                        val tileInteraction = remember { MutableInteractionSource() }
+                                        Surface(
+                                            shape = RoundedCornerShape(SideQuestRadius.control),
+                                            color = if (selected) palette.container
+                                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                                            border = BorderStroke(
+                                                width = if (selected) 1.5.dp else 1.dp,
+                                                color = if (selected) palette.primary
+                                                else MaterialTheme.colorScheme.outlineVariant
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .sideQuestPressScale(tileInteraction)
+                                                .clip(RoundedCornerShape(SideQuestRadius.control))
+                                                .selectable(
+                                                    selected = selected,
+                                                    role = Role.RadioButton,
+                                                    interactionSource = tileInteraction,
+                                                    indication = LocalIndication.current,
+                                                    onClick = {
+                                                        if (!selected) {
+                                                            onUpdateProfile(
+                                                                mapOf("accentKey" to key.name),
+                                                                "Accent colour updated to ${key.displayName}."
+                                                            )
+                                                        }
+                                                    }
+                                                )
+                                                .testTag("accent_option_${key.name.lowercase()}")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(18.dp)
+                                                        .clip(RoundedCornerShape(SideQuestRadius.badge))
+                                                        .background(palette.primary)
+                                                        .border(
+                                                            width = 1.dp,
+                                                            color = if (selected) palette.bright else MaterialTheme.colorScheme.outline,
+                                                            shape = RoundedCornerShape(SideQuestRadius.badge)
+                                                        )
+                                                )
+                                                Text(
+                                                    text = key.displayName,
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                                    ),
+                                                    color = if (selected) palette.onContainer
+                                                    else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (selected) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = palette.bright,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (rowKeys.size == 1) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                         Spacer(Modifier.height(4.dp))
                         Text("Dashboard Section Arrangement", style = MaterialTheme.typography.labelLarge)
                         orderedSections.forEachIndexed { idx, section ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SideQuestRadius.badge),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -378,6 +507,7 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = { onTestSound(volumeSlider) },
                             enabled = profile.soundEnabled,
+                            shape = RoundedCornerShape(SideQuestRadius.control),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Outlined.PlayArrow, null, modifier = Modifier.size(18.dp))
@@ -398,6 +528,7 @@ fun SettingsScreen(
                         )
                         OutlinedButton(
                             onClick = onReplayTutorial,
+                            shape = RoundedCornerShape(SideQuestRadius.control),
                             modifier = Modifier.fillMaxWidth().testTag("replay_tutorial_button")
                         ) {
                             Icon(Icons.Outlined.School, null, modifier = Modifier.size(18.dp))
@@ -416,6 +547,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val exportInteraction = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     val json = onGenerateExportJson() ?: return@Button
@@ -426,7 +558,11 @@ fun SettingsScreen(
                                     }
                                     context.startActivity(Intent.createChooser(shareIntent, "Export SideQuest Data"))
                                 },
-                                modifier = Modifier.weight(1f)
+                                interactionSource = exportInteraction,
+                                shape = RoundedCornerShape(SideQuestRadius.control),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .sideQuestPressScale(exportInteraction)
                             ) {
                                 Icon(Icons.Outlined.FileUpload, null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(6.dp))
@@ -434,6 +570,7 @@ fun SettingsScreen(
                             }
                             OutlinedButton(
                                 onClick = { showImportDialog = true },
+                                shape = RoundedCornerShape(SideQuestRadius.control),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(18.dp))
@@ -508,8 +645,22 @@ fun SettingsScreen(
                     )
                     Text("Import Mode", style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !replaceExisting, onClick = { replaceExisting = false }, label = { Text("Merge") })
-                        FilterChip(selected = replaceExisting, onClick = { replaceExisting = true }, label = { Text("Replace All") })
+                        FilterChip(
+                            selected = !replaceExisting,
+                            onClick = { replaceExisting = false },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = !replaceExisting),
+                            label = { Text("Merge") }
+                        )
+                        FilterChip(
+                            selected = replaceExisting,
+                            onClick = { replaceExisting = true },
+                            shape = sideQuestChipShape(),
+                            colors = sideQuestFilterChipColors(),
+                            border = sideQuestFilterChipBorder(enabled = true, selected = replaceExisting),
+                            label = { Text("Replace All") }
+                        )
                     }
                     if (replaceExisting) {
                         Row(
@@ -551,7 +702,8 @@ fun SettingsScreen(
                         showImportDialog = false
                         onImportBackup(pastedJson, replaceExisting)
                     },
-                    enabled = !submitted && !isBusy
+                    enabled = !submitted && !isBusy,
+                    shape = RoundedCornerShape(SideQuestRadius.control)
                 ) {
                     SubmittingButtonContent(
                         isSubmitting = submitted || isBusy,
@@ -620,7 +772,7 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("• Fantasy RPG scroll brand identity with Cinzel & Inter typography", style = MaterialTheme.typography.bodySmall)
+                    Text("• Minimalist glassmorphism identity with Matte Gold progression & Cinzel/Inter typography", style = MaterialTheme.typography.bodySmall)
                     Text("• Google Sign-In & isolated Cloud Firestore persistence", style = MaterialTheme.typography.bodySmall)
                     Text("• Mandatory onboarding & sandboxed interactive tutorial", style = MaterialTheme.typography.bodySmall)
                     Text("• One-time & recurring quests with atomic XP & midnight settlement", style = MaterialTheme.typography.bodySmall)

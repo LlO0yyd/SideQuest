@@ -3,7 +3,7 @@ package com.example.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Centralized spacing scale (8dp grid with 4dp half-steps) matching the SideQuest Design Skills Pack.
+ * Centralized spacing scale (8dp grid with 4dp half-steps).
  */
 object SideQuestSpacing {
     val xxs = 2.dp
@@ -17,15 +17,15 @@ object SideQuestSpacing {
 }
 
 /**
- * Centralized corner-radius tokens for consistent surfaces, inputs, controls, and dialogs.
+ * Refined 10dp–14dp floating glass panel geometry with crisp 6dp–8dp inner badges & chips.
  */
 object SideQuestRadius {
-    val xs = 6.dp
-    val badge = 8.dp
+    val xs = 3.dp
+    val badge = 6.dp
     val control = 10.dp
-    val input = 12.dp
-    val card = 16.dp
-    val panel = 18.dp
-    val hero = 22.dp
-    val pill = 999.dp
+    val input = 10.dp
+    val card = 12.dp
+    val panel = 14.dp
+    val hero = 14.dp
+    val pill = 8.dp
 }

@@ -55,7 +55,7 @@ service cloud.firestore {
              (!('tosAcceptedVersion' in data) || (data.tosAcceptedVersion is string && data.tosAcceptedVersion.size() <= 20)) &&
              (!('tosAcceptedAtMillis' in data) || (data.tosAcceptedAtMillis is int && data.tosAcceptedAtMillis >= 0)) &&
              (!('themeMode' in data) || data.themeMode in ['DARK', 'LIGHT', 'SYSTEM']) &&
-             (!('accentKey' in data) || data.accentKey in ['ELECTRIC_BLUE', 'QUEST_GOLD', 'ARCANE_CYAN', 'CRIMSON_EMBER']) &&
+             (!('accentKey' in data) || data.accentKey in ['QUEST_GOLD', 'ELECTRIC_BLUE', 'ARCANE_CYAN', 'EMERALD_SAGE', 'ROYAL_VIOLET', 'CRIMSON_EMBER']) &&
              (!('soundEnabled' in data) || data.soundEnabled is bool) &&
              (!('soundVolume' in data) || (data.soundVolume is number && data.soundVolume >= 0 && data.soundVolume <= 1)) &&
              (!('animationsEnabled' in data) || data.animationsEnabled is bool) &&
